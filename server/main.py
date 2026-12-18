@@ -1,0 +1,35 @@
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from server.config import settings
+from server.igdb import IgdbClient
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.igdb = IgdbClient()
+    yield
+    await app.state.igdb.close()
+
+
+app = FastAPI(title="Games API", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/games/random")
+async def random_games(request: Request, limit: int = Query(1000, ge=1, le=1000)):
+    try:
+        return await request.app.state.igdb.random_games(limit)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(status_code=502, detail=f"Errore IGDB: {exc.response.status_code}")
+    except httpx.RequestError:
+        raise HTTPException(status_code=504, detail="IGDB non raggiungibile")
