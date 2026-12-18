@@ -45,7 +45,7 @@ export default function RandomGames() {
     <main className="page">
       <header className="page__header">
         <h1>Dieci giochi a caso</h1>
-        <button className="btn" onClick={refetch} disabled={loading}>
+         <button className="btn" onClick={() => refetch()} disabled={loading}>
           {loading ? "Caricamento…" : "Estrai di nuovo"}
         </button>
       </header>
@@ -54,7 +54,7 @@ export default function RandomGames() {
         <div className="notice notice--error" role="alert">
           <p>{error}</p>
           <p>Controlla che il backend sia attivo e che CORS consenta questa origine.</p>
-          <button className="btn btn--ghost" onClick={refetch}>
+           <button className="btn" onClick={() => refetch()} disabled={loading}>
             Riprova
           </button>
         </div>
