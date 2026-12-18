@@ -26,10 +26,16 @@ app.add_middleware(
 
 
 @app.get("/api/games/random")
-async def random_games(request: Request, limit: int = Query(1000, ge=1, le=1000)):
+async def random_games(request: Request, limit: int = Query(10, ge=1, le=50)):
     try:
         return await request.app.state.igdb.random_games(limit)
     except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=502, detail=f"Errore IGDB: {exc.response.status_code}")
-    except httpx.RequestError:
-        raise HTTPException(status_code=504, detail="IGDB non raggiungibile")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Errore IGDB: {exc.response.status_code}",
+        ) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="IGDB non raggiungibile",
+        ) from exc
