@@ -1,0 +1,15 @@
+dist
+build
+*.md
+*.config.js
+*.config.ts
+.prettierrc
+node_modules
+.next
+out
+coverage
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.min.js
+.min.css
