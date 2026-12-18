@@ -1,4 +1,6 @@
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -9,7 +11,7 @@ from server.igdb import IgdbClient
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.igdb = IgdbClient()
     yield
     await app.state.igdb.close()
@@ -26,7 +28,7 @@ app.add_middleware(
 
 
 @app.get("/api/games/random")
-async def random_games(request: Request, limit: int = Query(10, ge=1, le=50)):
+async def random_games(request: Request, limit: int = Query(10, ge=1, le=100)) -> Any:
     try:
         return await request.app.state.igdb.random_games(limit)
     except httpx.HTTPStatusError as exc:

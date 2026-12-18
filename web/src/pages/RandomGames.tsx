@@ -1,24 +1,29 @@
-import { useRandomGames } from "../hooks/useRandomGames";
-import type { Game } from "../types/game";
-import "../styles/RandomGames.css";
+import { useRandomGames } from '../hooks/useRandomGames';
+import type { Game } from '../types/game';
+import '../styles/RandomGames.css';
 
 // IGDB restituisce URL protocol-relative e in bassa risoluzione (t_thumb)
 const coverUrl = (game: Game): string | null =>
   game.cover?.url
-    ? `https:${game.cover.url.replace("t_thumb", "t_cover_big")}`
+    ? `https:${game.cover.url.replace('t_thumb', 't_cover_big')}`
     : null;
 
 const releaseYear = (game: Game): string =>
   game.first_release_date
     ? String(new Date(game.first_release_date * 1000).getFullYear())
-    : "N/D";
+    : 'N/D';
 
 function GameCard({ game }: { game: Game }) {
   const cover = coverUrl(game);
   return (
     <li className="game">
       {cover ? (
-        <img className="game__cover" src={cover} alt={`Copertina di ${game.name}`} loading="lazy" />
+        <img
+          className="game__cover"
+          src={cover}
+          alt={`Copertina di ${game.name}`}
+          loading="lazy"
+        />
       ) : (
         <div className="game__cover game__cover--empty" aria-hidden="true">
           Nessuna copertina
@@ -31,7 +36,9 @@ function GameCard({ game }: { game: Game }) {
           {game.rating != null && ` · ${Math.round(game.rating)}/100`}
         </p>
         {game.genres && game.genres.length > 0 && (
-          <p className="game__genres">{game.genres.map((g) => g.name).join(", ")}</p>
+          <p className="game__genres">
+            {game.genres.map((g) => g.name).join(', ')}
+          </p>
         )}
       </div>
     </li>
@@ -39,22 +46,25 @@ function GameCard({ game }: { game: Game }) {
 }
 
 export default function RandomGames() {
-  const { games, loading, error, refetch } = useRandomGames(1000);
+  const { games, loading, error, refetch } = useRandomGames(100);
 
   return (
     <main className="page">
       <header className="page__header">
         <h1>Dieci giochi a caso</h1>
-         <button className="btn" onClick={() => refetch()} disabled={loading}>
-          {loading ? "Caricamento…" : "Estrai di nuovo"}
+        <button className="btn" onClick={() => refetch()} disabled={loading}>
+          {loading ? 'Caricamento…' : 'Estrai di nuovo'}
         </button>
       </header>
 
       {error && (
         <div className="notice notice--error" role="alert">
           <p>{error}</p>
-          <p>Controlla che il backend sia attivo e che CORS consenta questa origine.</p>
-           <button className="btn" onClick={() => refetch()} disabled={loading}>
+          <p>
+            Controlla che il backend sia attivo e che CORS consenta questa
+            origine.
+          </p>
+          <button className="btn" onClick={() => refetch()} disabled={loading}>
             Riprova
           </button>
         </div>
@@ -62,7 +72,7 @@ export default function RandomGames() {
 
       {loading && !error && (
         <ul className="grid" aria-busy="true" aria-label="Caricamento giochi">
-          {Array.from({ length: 1000 }, (_, i) => (
+          {Array.from({ length: 100 }, (_, i) => (
             <li key={i} className="game game--skeleton" />
           ))}
         </ul>

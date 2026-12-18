@@ -1,5 +1,6 @@
 import random
 import time
+from typing import Any, Literal, cast, overload
 
 import httpx
 
@@ -39,11 +40,17 @@ class IgdbClient:
         )
         res.raise_for_status()
         data = res.json()
-        self._token = data["access_token"]
+        self._token = str(data["access_token"])
         self._expires_at = time.time() + data["expires_in"]
-        return self._token
+        return str(self._token)
 
-    async def _post(self, endpoint: str, body: str) -> dict | list:
+    @overload
+    async def _post(self, endpoint: Literal["games/count"], body: str) -> dict[str, int]: ...
+
+    @overload
+    async def _post(self, endpoint: Literal["games"], body: str) -> list[dict[str, Any]]: ...
+
+    async def _post(self, endpoint: str, body: str) -> dict[str, int] | list[dict[str, Any]]:
         token = await self._get_token()
         res = await self._http.post(
             f"{IGDB_URL}/{endpoint}",
@@ -55,9 +62,9 @@ class IgdbClient:
             },
         )
         res.raise_for_status()
-        return res.json()
+        return cast(dict[str, int] | list[dict[str, Any]], res.json())
 
-    async def random_games(self, limit: int) -> list[dict]:
+    async def random_games(self, limit: int) -> list[dict[str, Any]]:
         # 1) quanti giochi rispettano il filtro
         count = (await self._post("games/count", f"where {BASE_FILTER};"))["count"]
         if count == 0:
