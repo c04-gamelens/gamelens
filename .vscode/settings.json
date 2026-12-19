@@ -12,10 +12,7 @@
   },
   "ruff.importStrategy": "fromEnvironment",
 
-  "mypy-type-checker.importStrategy": "fromEnvironment",
-  "mypy-type-checker.cwd": "${workspaceFolder}/server",
-  "mypy-type-checker.args": ["--config-file=${workspaceFolder}/server/pyproject.toml"],
-  "mypy-type-checker.reportingScope": "workspace",
+  "ty.diagnosticMode": "workspace",
 
   "[typescript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
