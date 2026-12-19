@@ -1,0 +1,6 @@
+## Descrizione
+**Cosa fa** questa PR e **perché**.
+
+## Modifiche principali
+- ...
+- ...
