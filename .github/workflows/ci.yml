@@ -66,7 +66,7 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy
+      - run: uv run ty check
 
   # L'unico check da rendere obbligatorio nella branch protection.
   # Quando aggiungete un job (es. desktop), aggiungetelo anche in "needs".

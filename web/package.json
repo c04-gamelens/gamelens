@@ -1,5 +1,11 @@
 {
   "name": "web",
+  "prettier": {
+    "semi": true,
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5"
+  },
   "private": true,
   "version": "0.0.0",
   "type": "module",

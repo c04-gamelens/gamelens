@@ -4,9 +4,13 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "Giovanni Fusco", email = "g.fusco35@studenti.unisa.it" }
+    { name = "Giovanni Fusco", email = "g.fusco35@studenti.unisa.it" },
+    { name = "Marco Falciano" , email = "m.falciano1@studenti.unisa.it"},
+    { name = "Manila Del Prete", email = "m.delprete19@studenti.unisa.it"},
+    { name = "Gelyn Fajardo", email = "g.fajardo@studenti.unisa.it"},
+    { name = "Gian Karol Fajardo", email ="g.fajardo1@studenti.unisa.it"}
 ]
-requires-python = ">=3.15"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "fastapi>=0.168.3",
     "httpx>=0.29.0",
@@ -25,18 +29,22 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "mypy>=2.5.0",
     "ruff>=0.17.8",
+    "ty>=1.5.0",
 ]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N"]
 
-[tool.mypy]
-strict = true
-plugins = ["pydantic.mypy"]
-files = ["src"]
+[tool.ty.src]
+include = ["src"]   # sostituisci con la cartella del vostro codice
+
+[tool.ty.rules]
+missing-type-argument = "error"
+
+[tool.ty.terminal]
+error-on-warning = false

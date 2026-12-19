@@ -1,0 +1,3 @@
+# Entrambi i PM vengono richiesti come revisori su ogni PR.
+# Con più owner sulla stessa riga basta l'approvazione di uno solo.
+*    @ClaudioBuono @Gianpyy
