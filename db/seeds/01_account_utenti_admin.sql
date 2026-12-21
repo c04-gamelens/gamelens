@@ -3,7 +3,7 @@
 -- Idempotente: si puo' rilanciare senza errori.
 BEGIN;
 
-INSERT INTO account (email, password_hash, tipo) VALUES
+INSERT INTO account (email, tipo) VALUES
     ('admin1@gamelens.dev','AMMINISTRATORE'),
     ('admin2@gamelens.dev','AMMINISTRATORE'),
     ('mario.rossi@example.com',  'UTENTE'),

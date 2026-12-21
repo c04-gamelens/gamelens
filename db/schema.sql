@@ -1,7 +1,3 @@
--- =====================================================================
---  Schema PostgreSQL generato dal Class Diagram (ClassDiagramm_drawio.svg)
---  Target: PostgreSQL 14+
--- =====================================================================
 BEGIN;
 
 -- ---------------------------------------------------------------------
@@ -11,7 +7,8 @@ CREATE TYPE tipo_account        AS ENUM ('UTENTE', 'AMMINISTRATORE');
 CREATE TYPE stato_account       AS ENUM ('ATTIVO', 'SOSPESO', 'SHADOW_BAN');
 CREATE TYPE tipo_provvedimento  AS ENUM ('AMMONIMENTO', 'SOSPENSIONE', 'BAN', 'SHADOW_BAN');
 CREATE TYPE stato_ticket        AS ENUM ('APERTO', 'CHIUSO');
-CREATE TYPE formato       AS ENUM ('PNG', 'JPG', 'WEBP');
+CREATE TYPE formato_immagine       AS ENUM ('PNG', 'JPG', 'WEBP');
+-- CREATE TYPE motivazione_segnalazione      AS ENUM (da definire la lista delle  motivazioni);
 
 -- ---------------------------------------------------------------------
 -- ACCOUNT  (superclasse)  ->  UTENTE / AMMINISTRATORE (sottoclassi)
@@ -29,23 +26,22 @@ CREATE UNIQUE INDEX ux_account_email ON account (lower(email));
 
 CREATE TABLE utente (
     account_id     BIGINT        PRIMARY KEY,
-    tipo           tipo_account  NOT NULL DEFAULT 'UTENTE',
     nickname       VARCHAR(30)   NOT NULL,
     biografia      TEXT,
     avatar         TEXT,                              -- URL / path immagine
     stato_account  stato_account NOT NULL DEFAULT 'ATTIVO',
+    CONSTRAINT uq_nickname UNIQUE (nickname),
     CONSTRAINT ck_utente_tipo CHECK (tipo = 'UTENTE'),
-    CONSTRAINT fk_utente_account FOREIGN KEY (account_id, tipo)
-        REFERENCES account (id, tipo) ON DELETE CASCADE
+    CONSTRAINT fk_utente_account FOREIGN KEY (account_id)
+        REFERENCES account (id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX ux_utente_nickname ON utente (lower(nickname));
 
 CREATE TABLE amministratore (
     account_id     BIGINT        PRIMARY KEY,
-    tipo           tipo_account  NOT NULL DEFAULT 'AMMINISTRATORE',
     CONSTRAINT ck_admin_tipo CHECK (tipo = 'AMMINISTRATORE'),
-    CONSTRAINT fk_admin_account FOREIGN KEY (account_id, tipo)
-        REFERENCES account (id, tipo) ON DELETE CASCADE
+    CONSTRAINT fk_admin_account FOREIGN KEY (account_id)
+        REFERENCES account (id) ON DELETE CASCADE
 );
 
 -- ---------------------------------------------------------------------
@@ -60,7 +56,7 @@ CREATE TABLE videogioco (
 
 CREATE TABLE cattura (
     id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    formato               formato      NOT NULL,                 -- Cloudinary: format (png, jpg, mp4, ...)
+    formato_immagine               formato_immagine      NOT NULL,                 -- Cloudinary: format (png, jpg, mp4, ...)
     dimensione            BIGINT       NOT NULL CHECK (dimensione > 0),  -- Cloudinary: bytes
     cloudinary_public_id  VARCHAR(255) NOT NULL UNIQUE,          -- Cloudinary: public_id (percorsofile)
     cloudinary_url        TEXT         NOT NULL                  -- Cloudinary: secure_url
@@ -74,7 +70,7 @@ CREATE TABLE post (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     utente_id         BIGINT           NOT NULL
                       REFERENCES utente (account_id) ON DELETE CASCADE,
-    pagina_id         BIGINT           NOT NULL
+    videogioco_id         BIGINT           NOT NULL
                       REFERENCES videogioco (igdb_id),
     cattura_id        BIGINT           NOT NULL UNIQUE
                       REFERENCES cattura (id),            -- NO ACTION: controllato a fine statement
@@ -82,7 +78,7 @@ CREATE TABLE post (
     data_pubblicazione TIMESTAMPTZ     NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_post_utente ON post (utente_id, data_pubblicazione DESC);
-CREATE INDEX ix_post_pagina ON post (pagina_id, data_pubblicazione DESC);
+CREATE INDEX ix_post_pagina ON post (videogioco_id, data_pubblicazione DESC);
 
 
 -- ---------------------------------------------------------------------

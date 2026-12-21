@@ -2,7 +2,7 @@
 -- I post si agganciano alle catture tramite cloudinary_public_id (chiave naturale).
 BEGIN;
 
-INSERT INTO post (utente_id, pagina_id, cattura_id, descrizione, data_pubblicazione)
+INSERT INTO post (utente_id, videogioco_id, cattura_id, descrizione, data_pubblicazione)
 SELECT u.account_id, d.igdb_id, c.id, d.descrizione, now() - d.fa
 FROM (VALUES
     ('mario_rossi',    1942,   'gamelens/dev/cattura_01', 'Tramonto sulle paludi di Velen.',                   interval '20 days'),
