@@ -1,7 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { DevAuthSwitch } from './auth';
-import { Footer } from './components/Footer';
-import { Navbar } from './components/Navbar';
+import { Footer } from './components/footer';
+import { Navbar } from './components/navbar';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 

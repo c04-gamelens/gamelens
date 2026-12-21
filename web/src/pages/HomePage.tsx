@@ -1,32 +1,65 @@
+import { Link } from 'react-router';
 import { usePosts, useStats } from '../api';
-import { PostCard } from './PostCard';
-import { Button } from '../components/ui';
+import { useAuth } from '../auth';
+import { PostCard } from '../components/postcard';
+import { QueryState } from '../components/QueryState';
 
-export function HomePage({ isVisitor, onRegister }: { isVisitor: boolean; onRegister: () => void }) {
-  const posts = usePosts();
+function Banner() {
   const stats = useStats();
+  return (
+    <section className="banner">
+      <div>
+        <h1>Condividi i tuoi momenti di gioco</h1>
+        <Link className="btn btn--primary" to="/login">
+          Registrati
+        </Link>
+      </div>
+      <QueryState
+        query={stats}
+        isEmpty={(s) => s === null}
+        emptyText="Statistiche non disponibili."
+      >
+        {(s) => (
+          <dl className="stats">
+            <div>
+              <dt>Utenti</dt>
+              <dd>{s.users}</dd>
+            </div>
+            <div>
+              <dt>Post</dt>
+              <dd>{s.posts}</dd>
+            </div>
+            <div>
+              <dt>Giochi</dt>
+              <dd>{s.games}</dd>
+            </div>
+          </dl>
+        )}
+      </QueryState>
+    </section>
+  );
+}
 
+export function HomePage() {
+  const { user } = useAuth();
+  const posts = usePosts();
   return (
     <main className="container">
-      {isVisitor && (
-        <section className="banner">
-          <div>
-            <h1>Condividi i tuoi momenti di gioco</h1>
-            <Button onClick={onRegister}>Registrati</Button>
-          </div>
-          {stats.data && (
-            <dl className="stats">
-              <div><dt>Utenti</dt><dd>{stats.data.users.toLocaleString('it-IT')}</dd></div>
-              <div><dt>Post</dt><dd>{stats.data.posts.toLocaleString('it-IT')}</dd></div>
-              <div><dt>Giochi</dt><dd>{stats.data.games.toLocaleString('it-IT')}</dd></div>
-            </dl>
-          )}
-        </section>
-      )}
+      {!user && <Banner />}
       <h2>Post recenti</h2>
-      {posts.isPending ? <p>Caricamento…</p>
-        : posts.isError ? <p role="alert">Impossibile caricare i post. Ricarica la pagina.</p>
-        : <div className="grid">{posts.data.map((p) => <PostCard key={p.id} post={p} />)}</div>}
+      <QueryState
+        query={posts}
+        isEmpty={(p) => p.length === 0}
+        emptyText="Nessun post, per ora."
+      >
+        {(list) => (
+          <div className="grid">
+            {list.map((p) => (
+              <PostCard key={p.id} post={p} />
+            ))}
+          </div>
+        )}
+      </QueryState>
     </main>
   );
 }
