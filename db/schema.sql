@@ -21,9 +21,7 @@ CREATE TYPE formato       AS ENUM ('PNG', 'JPG', 'WEBP');
 CREATE TABLE account (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     email          VARCHAR(255)  NOT NULL,
-    password_hash  TEXT          NOT NULL,          -- mai la password in chiaro
     tipo           tipo_account  NOT NULL,
-    creato_il      TIMESTAMPTZ   NOT NULL DEFAULT now(),
     CONSTRAINT uq_account_id_tipo UNIQUE (id, tipo),
     CONSTRAINT ck_account_email   CHECK (position('@' IN email) > 1)
 );
