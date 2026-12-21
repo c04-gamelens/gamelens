@@ -1,23 +1,20 @@
-import { useState } from 'react';
-import type { User } from './api';
-import { Navbar } from './components/navbar';
-import { Footer } from './components/footer';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { DevAuthSwitch } from './auth';
+import { Footer } from './components/Footer';
+import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const fakeLogin = () => setUser({ name: 'Utente demo' });
-
   return (
-    <>
-      <Navbar
-        user={user}
-        onLogin={fakeLogin}
-        onRegister={fakeLogin}
-        onLogout={() => setUser(null)}
-      />
-      <HomePage isVisitor={!user} onRegister={fakeLogin} />
+    <BrowserRouter>
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<LoginPage />} />
+      </Routes>
       <Footer />
-    </>
+      <DevAuthSwitch />
+    </BrowserRouter>
   );
 }

@@ -1,19 +1,14 @@
-import type { User } from '../api';
+import { Link } from 'react-router';
+import { useAuth } from '../auth';
 import { Button, TextField } from './ui';
 
-type Props = {
-  user: User | null;
-  onLogin: () => void;
-  onRegister: () => void;
-  onLogout: () => void;
-};
-
-export function Navbar({ user, onLogin, onRegister, onLogout }: Props) {
+export function Navbar() {
+  const { user, logout } = useAuth();
   return (
     <header className="navbar">
-      <a className="logo" href="/">
+      <Link className="logo" to="/">
         GameLens
-      </a>
+      </Link>
       <div className="navbar__search" role="search">
         <TextField
           label="Cerca"
@@ -29,14 +24,16 @@ export function Navbar({ user, onLogin, onRegister, onLogout }: Props) {
         {user ? (
           <>
             <Button variant="ghost">{user.name}</Button>
-            <Button onClick={onLogout}>Esci</Button>
+            <Button onClick={logout}>Esci</Button>
           </>
         ) : (
           <>
-            <Button variant="ghost" onClick={onLogin}>
+            <Link className="btn btn--ghost" to="/login">
               Accedi
-            </Button>
-            <Button onClick={onRegister}>Registrati</Button>
+            </Link>
+            <Link className="btn btn--primary" to="/login">
+              Registrati
+            </Link>
           </>
         )}
       </div>
