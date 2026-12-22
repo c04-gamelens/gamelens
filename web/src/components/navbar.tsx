@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth';
 import { Avatar } from './Avatar';
 import { TextField } from './ui';
+import logoImg from '../assets/logo.png';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -12,7 +13,7 @@ export function Navbar() {
   return (
     <header className="navbar">
       <Link className="logo" to="/">
-        Gamelens
+        <img src={logoImg} alt="Gamelens" />
       </Link>
       <div className="navbar__search" role="search">
         <div className="search">
