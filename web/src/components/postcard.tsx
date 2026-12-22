@@ -1,15 +1,27 @@
-interface PostCardProps {
-  post: {
-    id: string | number;
-    title?: string;
-    name?: string;
-  };
-}
+import type { Post } from '../api';
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post }: { post: Post }) {
   return (
     <article className="card">
-      <h3>{post.title ?? post.name ?? `Post #${post.id}`}</h3>
+      {post.imageUrl ? (
+        <img
+          className="card__media"
+          src={post.imageUrl}
+          alt={post.title}
+          loading="lazy"
+        />
+      ) : (
+        <div className="card__media" />
+      )}
+      <div className="card__body">
+        <h3>{post.title}</h3>
+        <p>
+          {post.game}, di {post.author}
+        </p>
+        <p>
+          Mi piace: {post.likes}, commenti: {post.comments}
+        </p>
+      </div>
     </article>
   );
 }
