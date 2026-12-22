@@ -13,6 +13,7 @@ def _require(name: str) -> str:
 
 
 class Settings:
+    database_url: str = _require("DATABASE_URL")
     twitch_client_id: str = _require("IGDB_CLIENT_ID")
     twitch_client_secret: str = _require("IGDB_CLIENT_SECRET")
     cors_origins: list[str] = [
