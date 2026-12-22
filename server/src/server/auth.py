@@ -2,15 +2,16 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from fastapi.responses import RedirectResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from .config import settings
-from .dependencies import SESSION_COOKIE, get_current_user, require_session_id
-from .schemas import ErrorOut, UserOut
+from .database import get_db
+from .dependencies import SESSION_COOKIE, get_current_user, hash_session_token, require_session_id
+from .schemas import ErrorOut, UtenteOutput
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# URL fisso dello scheletro: la versione vera lo costruirà con client_id,
-# redirect_uri e uno `state` casuale salvato lato server.
 FIXED_GOOGLE_AUTH_URL = (
     "https://accounts.google.com/o/oauth2/v2/auth"
     "?client_id=PLACEHOLDER&response_type=code&scope=openid%20email%20profile"
@@ -50,7 +51,6 @@ def google_login(
         ),
     ] = "/",
 ) -> RedirectResponse:
-    # Scheletro: ignora i parametri (validati comunque, quindi 422 se errati).
     return RedirectResponse(FIXED_GOOGLE_AUTH_URL, status_code=302)
 
 
@@ -61,14 +61,14 @@ def google_login(
         "Il frontend lo chiama all'avvio per sapere se c'è una sessione valida: "
         "200 = loggato, 401 = visitatore."
     ),
-    response_model=UserOut,
+    response_model=UtenteOutput,
     responses={
         401: {"model": ErrorOut, "description": "Nessuna sessione valida (visitatore)"},
         403: {"model": ErrorOut, "description": "Account sospeso o bannato"},
         404: {"model": ErrorOut, "description": "Account della sessione non più esistente"},
     },
 )
-def me(user: Annotated[UserOut, Depends(get_current_user)]) -> UserOut:
+def me(user: Annotated[UtenteOutput, Depends(get_current_user)]) -> UtenteOutput:
     return user
 
 
@@ -83,12 +83,27 @@ def me(user: Annotated[UserOut, Depends(get_current_user)]) -> UserOut:
     },
 )
 def logout(
-    _session_id: Annotated[str, Depends(require_session_id)],
+    session_id: Annotated[str, Depends(require_session_id)],
+    db: Annotated[Session, Depends(get_db)],
     origin: Annotated[str | None, Header()] = None,
 ) -> Response:
-    # Difesa CSRF: se il browser invia Origin, deve essere un'origine consentita.
     if origin is not None and origin not in settings.cors_origins:
         raise HTTPException(status_code=403, detail="Origine non consentita")
+
+    token_hash = hash_session_token(session_id)
+    db.execute(
+        text(
+            """
+            UPDATE sessione
+            SET revoked_at = now()
+            WHERE token_hash = :token_hash
+              AND revoked_at IS NULL
+            """
+        ),
+        {"token_hash": token_hash},
+    )
+    db.commit()
+
     response = Response(status_code=204)
     response.delete_cookie(SESSION_COOKIE, path="/")
     return response
