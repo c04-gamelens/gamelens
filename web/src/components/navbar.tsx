@@ -37,14 +37,18 @@ export function Navbar() {
           Scarica Client <Download size={14} aria-hidden />
         </a>
         {user ? (
-          <>
-            <button type="button" className="user">
+          <details className="menu user-menu">
+            <summary className="user">
               {user.name} <Avatar name={user.name} />
-            </button>
-            <button type="button" className="link-upper" onClick={logout}>
-              Esci
-            </button>
-          </>
+            </summary>
+            <div className="menu__panel user-menu__panel">
+              <Link to="/piattaforme">Collega piattaforme esterne</Link>
+              <Link to="/impostazioni">Impostazioni</Link>
+              <button type="button" onClick={logout}>
+                Logout
+              </button>
+            </div>
+          </details>
         ) : (
           !onAuthPage && (
             <>
