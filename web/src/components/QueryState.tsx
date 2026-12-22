@@ -5,7 +5,7 @@ import { Button } from './ui';
 type Props<T> = {
   query: UseQueryResult<T>;
   emptyText: string;
-  children: (data: T) => ReactNode;
+  children: (data: NonNullable<T>) => ReactNode;
 };
 
 export function QueryState<T>({ query, emptyText, children }: Props<T>) {
@@ -30,9 +30,10 @@ export function QueryState<T>({ query, emptyText, children }: Props<T>) {
     );
   }
 
-  if (Array.isArray(data) && data.length === 0)
+  if (data === null || (Array.isArray(data) && data.length === 0))
     return <p className="gl-state">{emptyText}</p>;
-  return <>{children(data)}</>;
+
+  return <>{children(data as NonNullable<T>)}</>;
 }
 
 export default QueryState;

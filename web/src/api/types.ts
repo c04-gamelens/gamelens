@@ -8,8 +8,11 @@ export type Api = {
   getStats: (scope: StatsScope) => Promise<Stats | null>;
 };
 export type Post = {
-  id: string | number;
+  id: number;
   title: string;
+  game: string;
   author: string;
   imageUrl?: string;
+  likes: number;
+  comments: number;
 };
