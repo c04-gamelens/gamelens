@@ -4,25 +4,35 @@ import { Button } from './ui';
 
 type Props<T> = {
   query: UseQueryResult<T>;
-  isEmpty: (data: T) => boolean;
   emptyText: string;
-  children: (data: NonNullable<T>) => ReactNode;
+  children: (data: T) => ReactNode;
 };
 
-export function QueryState<T>({
-  query,
-  isEmpty,
-  emptyText,
-  children,
-}: Props<T>) {
-  if (query.isPending) return <p role="status">Caricamento…</p>;
-  if (query.isError)
+export function QueryState<T>({ query, emptyText, children }: Props<T>) {
+  const { data, isError, isFetching, refetch } = query;
+
+  if (data === undefined) {
+    if (isError)
+      return (
+        <div className="gl-state" role="alert">
+          <p>Non è stato possibile caricare i contenuti. Riprova.</p>
+          <Button onClick={() => refetch()} disabled={isFetching}>
+            Riprova
+          </Button>
+        </div>
+      );
     return (
-      <div role="alert">
-        <p>Caricamento non riuscito.</p>
-        <Button onClick={() => query.refetch()}>Riprova</Button>
+      <div className="gl-grid" role="status" aria-label="Caricamento in corso">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="gl-skeleton" />
+        ))}
       </div>
     );
-  if (isEmpty(query.data)) return <p>{emptyText}</p>;
-  return <>{children(query.data as NonNullable<T>)}</>;
+  }
+
+  if (Array.isArray(data) && data.length === 0)
+    return <p className="gl-state">{emptyText}</p>;
+  return <>{children(data)}</>;
 }
+
+export default QueryState;

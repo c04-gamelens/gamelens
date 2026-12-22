@@ -1,16 +1,15 @@
 // Provvisori, fino a openapi.json
 export type User = { name: string };
-export type Post = {
-  id: number;
-  title: string;
-  game: string;
-  author: string;
-  imageUrl?: string;
-  likes: number;
-  comments: number;
-};
-export type Stats = { users: number; posts: number; games: number };
+
+export type Stats = { games: number; shots: number; badges: number };
+export type StatsScope = 'global' | 'me';
 export type Api = {
   getPosts: () => Promise<Post[]>;
-  getStats: () => Promise<Stats | null>;
+  getStats: (scope: StatsScope) => Promise<Stats | null>;
+};
+export type Post = {
+  id: string | number;
+  title: string;
+  author: string;
+  imageUrl?: string;
 };

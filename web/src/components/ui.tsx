@@ -5,26 +5,46 @@ import {
 } from 'react';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'ghost';
+  variant?: 'primary' | 'outline';
 };
 
-export function Button({ variant = 'primary', ...props }: ButtonProps) {
-  return <button type="button" className={`btn btn--${variant}`} {...props} />;
+export function Button({
+  variant = 'primary',
+  type = 'button',
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      {...props}
+      className={`gl-btn gl-btn--${variant} ${props.className ?? ''}`}
+    />
+  );
 }
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
-  hideLabel?: boolean;
+  error?: string;
 };
 
-export function TextField({ label, hideLabel, ...props }: FieldProps) {
-  const id = useId();
+export function TextField({ label, error, id, ...props }: FieldProps) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
   return (
-    <div className="field">
-      <label htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>
-        {label}
-      </label>
-      <input id={id} {...props} />
+    <div className="gl-field">
+      <label htmlFor={inputId}>{label}</label>
+      <input
+        id={inputId}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${inputId}-err` : undefined}
+        {...props}
+        className={`gl-input ${props.className ?? ''}`}
+      />
+      {error && (
+        <span id={`${inputId}-err`} className="gl-error">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

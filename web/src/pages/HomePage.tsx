@@ -1,57 +1,69 @@
-import { Link } from 'react-router';
+import { Bookmark, ImageIcon, Upload } from 'lucide-react';
 import { usePosts, useStats } from '../api';
 import { useAuth } from '../auth';
-import { PostCard } from '../components/postcard';
+import { Avatar } from '../components/Avatar';
+import { PostCard } from './PostCard';
 import { QueryState } from '../components/QueryState';
+import { Toolbar } from '../components/ToolBar';
 
 function Banner() {
-  const stats = useStats();
+  const { user } = useAuth();
+  const stats = useStats(user ? 'me' : 'global');
+  const labels = user
+    ? ['Giochi', 'Scatti', 'Badge']
+    : ['Giochi fotografati', 'Scatti degli utenti', 'Badge assegnati'];
+
   return (
     <section className="banner">
-      <div>
-        <h1>Condividi i tuoi momenti di gioco</h1>
-        <Link className="btn btn--primary" to="/login">
-          Registrati
-        </Link>
+      <div className="banner__who">
+        {user && <Avatar name={user.name} />}
+        <p>
+          <small>{user ? 'Bentornato' : 'Benvenuto'}</small>
+          <strong>{user ? user.name : 'Visitatore'}</strong>
+        </p>
       </div>
-      <QueryState
-        query={stats}
-        isEmpty={(s) => s === null}
-        emptyText="Statistiche non disponibili."
-      >
+      <QueryState query={stats} emptyText="Statistiche non disponibili.">
         {(s) => (
           <dl className="stats">
-            <div>
-              <dt>Utenti</dt>
-              <dd>{s.users}</dd>
-            </div>
-            <div>
-              <dt>Post</dt>
-              <dd>{s.posts}</dd>
-            </div>
-            <div>
-              <dt>Giochi</dt>
+            <div className="stat--games">
+              <dt>{labels[0]}</dt>
               <dd>{s.games}</dd>
+            </div>
+            <div className="stat--shots">
+              <dt>{labels[1]}</dt>
+              <dd>{s.shots}</dd>
+            </div>
+            <div className="stat--badges">
+              <dt>{labels[2]}</dt>
+              <dd>{s.badges}</dd>
             </div>
           </dl>
         )}
       </QueryState>
+      {user && (
+        <div className="banner__actions">
+          <button type="button">
+            <Upload size={18} /> Carica
+          </button>
+          <button type="button">
+            <Bookmark size={18} /> Preferiti
+          </button>
+          <button type="button">
+            <ImageIcon size={18} /> Scatti
+          </button>
+        </div>
+      )}
     </section>
   );
 }
 
 export function HomePage() {
-  const { user } = useAuth();
   const posts = usePosts();
   return (
     <main className="container">
-      {!user && <Banner />}
-      <h2>Post recenti</h2>
-      <QueryState
-        query={posts}
-        isEmpty={(p) => p.length === 0}
-        emptyText="Nessun post, per ora."
-      >
+      <Banner />
+      <Toolbar />
+      <QueryState query={posts} emptyText="Nessun post, per ora.">
         {(list) => (
           <div className="grid">
             {list.map((p) => (

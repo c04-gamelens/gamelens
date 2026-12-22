@@ -10,7 +10,13 @@ export type Post = {
   likes: number;
   comments: number;
 };
-export type Stats = { users: number; posts: number; games: number };
+export type Stats = {
+  shots: ReactNode;
+  badges: ReactNode;
+  users: number;
+  posts: number;
+  games: number;
+};
 
 const posts: Post[] = Array.from({ length: 8 }, (_, i) => ({
   id: i + 1,
@@ -29,5 +35,5 @@ export const usePosts = () =>
     queryFn: async (): Promise<Post[]> => posts,
   });
 
-export const useStats = () =>
+export const useStats = (p0: string) =>
   useQuery({ queryKey: ['stats'], queryFn: async (): Promise<Stats> => stats });

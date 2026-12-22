@@ -1,8 +1,8 @@
-import type { Api, Post, Stats, User } from './types';
+import type { Api, Post, Stats, StatsScope, User } from './types';
 
-export const fakeUser: User = { name: 'Utente demo' };
+export const fakeUser: User = { name: 'FrameofMind' };
 
-const posts: Post[] = Array.from({ length: 8 }, (_, i) => ({
+const posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
   id: i + 1,
   title: `Post di prova ${i + 1}`,
   game: 'Gioco di esempio',
@@ -10,7 +10,10 @@ const posts: Post[] = Array.from({ length: 8 }, (_, i) => ({
   likes: 12 * (i + 1),
   comments: i,
 }));
-const stats: Stats = { users: 1250, posts: 8400, games: 320 };
+const stats: Record<StatsScope, Stats> = {
+  global: { games: 126, shots: 769, badges: 420 },
+  me: { games: 32, shots: 123, badges: 43 },
+};
 
 async function respond<T>(data: T, empty: T): Promise<T> {
   const state = new URLSearchParams(location.search).get('stato');
@@ -21,5 +24,5 @@ async function respond<T>(data: T, empty: T): Promise<T> {
 
 export const mockApi: Api = {
   getPosts: () => respond(posts, []),
-  getStats: () => respond<Stats | null>(stats, null),
+  getStats: (scope) => respond<Stats | null>(stats[scope], null),
 };
