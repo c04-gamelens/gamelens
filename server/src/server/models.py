@@ -80,12 +80,16 @@ class Account(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    sessioni: Mapped[list[Sessione]] = relationship(
+        back_populates="account",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class Utente(Base):
     __tablename__ = "utente"
     __table_args__ = (
-        UniqueConstraint("nickname", name="uq_nickname"),
         CheckConstraint("tipo = 'UTENTE'", name="ck_utente_tipo"),
         ForeignKeyConstraint(
             ["account_id", "tipo"],
@@ -356,9 +360,7 @@ class Segnalazione(Base):
 
 class ProvvedimentoDisciplinare(Base):
     __tablename__ = "provvedimento_disciplinare"
-    __table_args__ = (
-        CheckConstraint("durata IS NULL OR durata > INTERVAL '0'", name="ck_prov_durata"),
-    )
+    __table_args__ = (CheckConstraint("durata > INTERVAL '0'", name="ck_prov_durata"),)
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     ticket_id: Mapped[int] = mapped_column(
@@ -391,6 +393,33 @@ class ProvvedimentoDisciplinare(Base):
     utente: Mapped[Utente] = relationship(back_populates="provvedimenti")
 
 
+class Sessione(Base):
+    __tablename__ = "sessione"
+    __table_args__ = (CheckConstraint("client IN ('web', 'desktop')", name="ck_sessione_client"),)
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("account.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    client: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="web",
+        server_default=text("'web'"),
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    account: Mapped[Account] = relationship(back_populates="sessioni")
+
+
 Index("ux_account_email", func.lower(Account.email), unique=True)
 Index("ux_utente_nickname", func.lower(Utente.nickname), unique=True)
 Index("ix_cattura", Cattura.id)
@@ -406,3 +435,5 @@ Index("ix_segn_post", Segnalazione.post_id)
 Index("ix_segn_ticket", Segnalazione.ticket_id)
 Index("ix_prov_utente", ProvvedimentoDisciplinare.utente_id)
 Index("ix_prov_admin", ProvvedimentoDisciplinare.admin_id)
+Index("ix_sessione_account", Sessione.account_id)
+Index("ix_sessione_expires", Sessione.expires_at)

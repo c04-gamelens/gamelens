@@ -7,8 +7,8 @@ CREATE TYPE tipo_account        AS ENUM ('UTENTE', 'AMMINISTRATORE');
 CREATE TYPE stato_account       AS ENUM ('ATTIVO', 'SOSPESO', 'SHADOW_BAN');
 CREATE TYPE tipo_provvedimento  AS ENUM ('AMMONIMENTO', 'SOSPENSIONE', 'BAN', 'SHADOW_BAN');
 CREATE TYPE stato_ticket        AS ENUM ('APERTO', 'CHIUSO');
-CREATE TYPE formato_immagine       AS ENUM ('PNG', 'JPG', 'WEBP');
--- CREATE TYPE motivazione_segnalazione      AS ENUM (da definire la lista delle  motivazioni);
+CREATE TYPE formato_immagine    AS ENUM ('PNG', 'JPG', 'WEBP');
+-- CREATE TYPE motivazione_segnalazione      AS ENUM (da definire la lista delle motivazioni);
 
 -- ---------------------------------------------------------------------
 -- ACCOUNT  (superclasse)  ->  UTENTE / AMMINISTRATORE (sottoclassi)
@@ -26,24 +26,23 @@ CREATE UNIQUE INDEX ux_account_email ON account (lower(email));
 
 CREATE TABLE utente (
     account_id     BIGINT        PRIMARY KEY,
-    tipo          tipo_account  NOT NULL DEFAULT 'UTENTE',
+    tipo           tipo_account  NOT NULL DEFAULT 'UTENTE',
     nickname       VARCHAR(30)   NOT NULL,
     biografia      TEXT,
     avatar         TEXT,                              -- URL / path immagine
     stato_account  stato_account NOT NULL DEFAULT 'ATTIVO',
-    CONSTRAINT uq_nickname UNIQUE (nickname),
     CONSTRAINT ck_utente_tipo CHECK (tipo = 'UTENTE'),
-    CONSTRAINT fk_utente_account FOREIGN KEY (account_id)
-        REFERENCES account (id) ON DELETE CASCADE
+    CONSTRAINT fk_utente_account FOREIGN KEY (account_id, tipo)
+        REFERENCES account (id, tipo) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX ux_utente_nickname ON utente (lower(nickname));
 
 CREATE TABLE amministratore (
     account_id     BIGINT        PRIMARY KEY,
-    tipo          tipo_account  NOT NULL DEFAULT 'AMMINISTRATORE',
+    tipo           tipo_account  NOT NULL DEFAULT 'AMMINISTRATORE',
     CONSTRAINT ck_admin_tipo CHECK (tipo = 'AMMINISTRATORE'),
-    CONSTRAINT fk_admin_account FOREIGN KEY (account_id)
-        REFERENCES account (id) ON DELETE CASCADE
+    CONSTRAINT fk_admin_account FOREIGN KEY (account_id, tipo)
+        REFERENCES account (id, tipo) ON DELETE CASCADE
 );
 
 -- ---------------------------------------------------------------------
@@ -58,10 +57,10 @@ CREATE TABLE videogioco (
 
 CREATE TABLE cattura (
     id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    formato_immagine               formato_immagine      NOT NULL,                 -- Cloudinary: format (png, jpg, mp4, ...)
-    dimensione            BIGINT       NOT NULL CHECK (dimensione > 0),  -- Cloudinary: bytes
-    cloudinary_public_id  VARCHAR(255) NOT NULL UNIQUE,          -- Cloudinary: public_id (percorsofile)
-    cloudinary_url        TEXT         NOT NULL                  -- Cloudinary: secure_url
+    formato_immagine      formato_immagine  NOT NULL,                 -- Cloudinary: format (png, jpg, webp)
+    dimensione            BIGINT            NOT NULL CHECK (dimensione > 0),  -- Cloudinary: bytes
+    cloudinary_public_id  VARCHAR(255)      NOT NULL UNIQUE,          -- Cloudinary: public_id (percorsofile)
+    cloudinary_url        TEXT              NOT NULL                  -- Cloudinary: secure_url
 );
 CREATE INDEX ix_cattura ON cattura (id);
 
@@ -69,19 +68,18 @@ CREATE INDEX ix_cattura ON cattura (id);
 -- POST
 -- ---------------------------------------------------------------------
 CREATE TABLE post (
-    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    utente_id         BIGINT           NOT NULL
-                      REFERENCES utente (account_id) ON DELETE CASCADE,
-    videogioco_id         BIGINT           NOT NULL
-                      REFERENCES videogioco (igdb_id),
-    cattura_id        BIGINT           NOT NULL UNIQUE
-                      REFERENCES cattura (id),            -- NO ACTION: controllato a fine statement
-    descrizione       TEXT,
-    data_pubblicazione TIMESTAMPTZ     NOT NULL DEFAULT now()
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    utente_id          BIGINT           NOT NULL
+                       REFERENCES utente (account_id) ON DELETE CASCADE,
+    videogioco_id      BIGINT           NOT NULL
+                       REFERENCES videogioco (igdb_id),
+    cattura_id         BIGINT           NOT NULL UNIQUE
+                       REFERENCES cattura (id),            -- NO ACTION: controllato a fine statement
+    descrizione        TEXT,
+    data_pubblicazione TIMESTAMPTZ      NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_post_utente ON post (utente_id, data_pubblicazione DESC);
 CREATE INDEX ix_post_pagina ON post (videogioco_id, data_pubblicazione DESC);
-
 
 -- ---------------------------------------------------------------------
 -- PREFERITO  (Utente N - M Post)
@@ -152,9 +150,25 @@ CREATE TABLE provvedimento_disciplinare (
     durata             INTERVAL            NOT NULL,
     motivazione        TEXT                NOT NULL,
     data_provvedimento TIMESTAMPTZ         NOT NULL DEFAULT now(),
-    CONSTRAINT ck_prov_durata CHECK (durata IS NULL OR durata > INTERVAL '0')
+    CONSTRAINT ck_prov_durata CHECK (durata > INTERVAL '0')
 );
 CREATE INDEX ix_prov_utente ON provvedimento_disciplinare (utente_id);
 CREATE INDEX ix_prov_admin  ON provvedimento_disciplinare (admin_id);
+
+-- ---------------------------------------------------------------------
+-- SESSIONE  (cookie gamelens_session / client web e desktop)
+-- ---------------------------------------------------------------------
+CREATE TABLE sessione (
+    token_hash  VARCHAR(64)  PRIMARY KEY,  -- SHA-256 hex del cookie gamelens_session
+    account_id  BIGINT       NOT NULL
+                REFERENCES account (id) ON DELETE CASCADE,
+    client      VARCHAR(16)  NOT NULL DEFAULT 'web',
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ  NOT NULL,
+    revoked_at  TIMESTAMPTZ,
+    CONSTRAINT ck_sessione_client CHECK (client IN ('web', 'desktop'))
+);
+CREATE INDEX ix_sessione_account ON sessione (account_id);
+CREATE INDEX ix_sessione_expires ON sessione (expires_at);
 
 COMMIT;
