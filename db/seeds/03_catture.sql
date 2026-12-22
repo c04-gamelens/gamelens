@@ -2,7 +2,7 @@
 -- Le catture 13 e 14 non sono pubblicate in nessun post (cattura 0..1 post).
 BEGIN;
 
-INSERT INTO cattura (formato, dimensione, cloudinary_public_id, cloudinary_url) VALUES
+INSERT INTO cattura (formato_immagine, dimensione, cloudinary_public_id, cloudinary_url) VALUES
     ('PNG', 2400000, 'gamelens/dev/cattura_01', 'https://res.cloudinary.com/gamelens-dev/image/upload/gamelens/dev/cattura_01.png'),
     ('PNG', 3100000, 'gamelens/dev/cattura_02', 'https://res.cloudinary.com/gamelens-dev/image/upload/gamelens/dev/cattura_02.png'),
     ('JPG', 850000, 'gamelens/dev/cattura_03', 'https://res.cloudinary.com/gamelens-dev/image/upload/gamelens/dev/cattura_03.jpg'),

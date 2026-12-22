@@ -26,6 +26,7 @@ CREATE UNIQUE INDEX ux_account_email ON account (lower(email));
 
 CREATE TABLE utente (
     account_id     BIGINT        PRIMARY KEY,
+    tipo          tipo_account  NOT NULL DEFAULT 'UTENTE',
     nickname       VARCHAR(30)   NOT NULL,
     biografia      TEXT,
     avatar         TEXT,                              -- URL / path immagine
@@ -39,6 +40,7 @@ CREATE UNIQUE INDEX ux_utente_nickname ON utente (lower(nickname));
 
 CREATE TABLE amministratore (
     account_id     BIGINT        PRIMARY KEY,
+    tipo          tipo_account  NOT NULL DEFAULT 'AMMINISTRATORE',
     CONSTRAINT ck_admin_tipo CHECK (tipo = 'AMMINISTRATORE'),
     CONSTRAINT fk_admin_account FOREIGN KEY (account_id)
         REFERENCES account (id) ON DELETE CASCADE
