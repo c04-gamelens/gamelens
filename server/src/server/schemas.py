@@ -11,9 +11,7 @@ from pydantic import (
 )
 from sqlalchemy import Interval
 
-from server.models import FormatoImmagine, TipoProvvedimento
-
-from .models import StatoAccount, StatoTicket, TipoAccount
+from .models import FormatoImmagine, StatoAccount, StatoTicket, TipoAccount, TipoProvvedimento
 
 
 class OrmModel(BaseModel):
