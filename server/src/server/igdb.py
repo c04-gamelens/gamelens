@@ -11,7 +11,15 @@ IGDB_URL = "https://api.igdb.com/v4"
 
 # Filtro: solo giochi "reali", con copertina e almeno un minimo di voti
 BASE_FILTER = "cover != null & rating_count > 10 & version_parent = null"
-FIELDS = "name,summary,rating,first_release_date,cover.url,genres.name,platforms.name"
+FIELDS = {
+    "name,summary,"
+    "rating,"
+    "first_release_date,"
+    "cover.url,"
+    "genres.name,"
+    "platforms.name,"
+    "involved_companies.developer"
+}
 
 POOL_SIZE = 500  # massimo consentito da IGDB per richiesta
 MAX_OFFSET = 5000  # limite di offset di IGDB: verifica sulla documentazione
