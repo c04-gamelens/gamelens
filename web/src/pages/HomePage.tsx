@@ -16,13 +16,16 @@ function Banner() {
   return (
     <section className="banner">
       <div className="banner__who">
-        {user && <Avatar name={user.name} />}
+        {user && <Avatar name={user.nickname} />}
         <p>
           <small>{user ? 'Bentornato' : 'Benvenuto'}</small>
-          <strong>{user ? user.name : 'Visitatore'}</strong>
+          <strong>{user ? user.nickname : 'Visitatore'}</strong>
         </p>
       </div>
-      <QueryState query={stats} emptyText="Statistiche non disponibili.">
+      <QueryState
+        query={stats}
+        emptyText="Statistiche non disponibili."
+      >
         {(s) => (
           <dl className="stats">
             <div className="stat--games">
@@ -35,7 +38,7 @@ function Banner() {
             </div>
             <div className="stat--badges">
               <dt>{labels[2]}</dt>
-              <dd>{s.badges}</dd>
+              <dd>{s.badges ?? '—'}</dd>
             </div>
           </dl>
         )}
@@ -63,11 +66,14 @@ export function HomePage() {
     <main className="container">
       <Banner />
       <Toolbar />
-      <QueryState query={posts} emptyText="Nessun post, per ora.">
+      <QueryState
+        query={posts}
+        emptyText="Nessun post, per ora."
+      >
         {(list) => (
           <div className="grid">
             {list.map((p) => (
-              <PostCard key={p.id} post={p} />
+              <PostCard key={p.post_id} post={p} />
             ))}
           </div>
         )}

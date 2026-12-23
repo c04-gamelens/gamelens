@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth';
 import { Avatar } from './Avatar';
 import { TextField } from './ui';
-import logoImg from '../assets/logo.png';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -13,7 +12,7 @@ export function Navbar() {
   return (
     <header className="navbar">
       <Link className="logo" to="/">
-        <img src={logoImg} alt="Gamelens" />
+        Gamelens
       </Link>
       <div className="navbar__search" role="search">
         <div className="search">
@@ -37,18 +36,14 @@ export function Navbar() {
           Scarica Client <Download size={14} aria-hidden />
         </a>
         {user ? (
-          <details className="menu user-menu">
-            <summary className="user">
-              {user.name} <Avatar name={user.name} />
-            </summary>
-            <div className="menu__panel user-menu__panel">
-              <Link to="/piattaforme">Collega piattaforme esterne</Link>
-              <Link to="/impostazioni">Impostazioni</Link>
-              <button type="button" onClick={logout}>
-                Logout
-              </button>
-            </div>
-          </details>
+          <>
+            <button type="button" className="user">
+              {user.nickname} <Avatar name={user.nickname} />
+            </button>
+            <button type="button" className="link-upper" onClick={logout}>
+              Esci
+            </button>
+          </>
         ) : (
           !onAuthPage && (
             <>

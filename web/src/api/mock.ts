@@ -1,14 +1,24 @@
 import type { Api, Post, Stats, StatsScope, User } from './types';
 
-export const fakeUser: User = { name: 'FrameofMind' };
+export const fakeUser: User = {
+  account_id: 1,
+  nickname: 'FrameofMind',
+  email: 'demo@gamelens.test',
+  stato_account: 'ATTIVO',
+};
+
+let loggedIn = false;
+export const setMockLogin = (value: boolean) => {
+  loggedIn = value;
+};
 
 const posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
-  id: i + 1,
-  title: `Post di prova ${i + 1}`,
-  game: 'Gioco di esempio',
-  author: `utente${i + 1}`,
-  likes: 12 * (i + 1),
-  comments: i,
+  post_id: i + 1,
+  utente_id: 1,
+  videogioco_id: 1,
+  cattura_id: i + 1,
+  descrizione: `Post di prova ${i + 1}`,
+  data_pubblicazione: '2026-12-01T10:00:00Z',
 }));
 const stats: Record<StatsScope, Stats> = {
   global: { games: 126, shots: 769, badges: 420 },
@@ -23,6 +33,10 @@ async function respond<T>(data: T, empty: T): Promise<T> {
 }
 
 export const mockApi: Api = {
+  getMe: () => respond<User | null>(loggedIn ? fakeUser : null, null),
+  logout: async () => {
+    loggedIn = false;
+  },
   getPosts: () => respond(posts, []),
   getStats: (scope) => respond<Stats | null>(stats[scope], null),
 };

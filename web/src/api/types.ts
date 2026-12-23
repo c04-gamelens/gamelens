@@ -1,18 +1,14 @@
-// Provvisori, fino a openapi.json
-export type User = { name: string };
+import type { components } from './schema';
 
-export type Stats = { games: number; shots: number; badges: number };
+type S = components['schemas'];
+export type User = S['UtenteOutput'];
+export type Post = S['PostOutput'];
+export type PostPage = S['Pagina_PostOutput_'];
+export type Stats = { games: number; shots: number; badges: number | null };
 export type StatsScope = 'global' | 'me';
 export type Api = {
+  getMe: () => Promise<User | null>;
+  logout: () => Promise<void>;
   getPosts: () => Promise<Post[]>;
   getStats: (scope: StatsScope) => Promise<Stats | null>;
-};
-export type Post = {
-  id: number;
-  title: string;
-  game: string;
-  author: string;
-  imageUrl?: string;
-  likes: number;
-  comments: number;
 };
