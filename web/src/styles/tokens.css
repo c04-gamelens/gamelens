@@ -1,5 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
+/* 16px fino a circa 1280px di larghezza, poi cresce con lo schermo fino a 32px */
+html {
+  font-size: clamp(1rem, 0.5vw + 0.5rem, 2rem);
+}
+
 :root {
   --color-bg: #111a28;
   --color-field: #2a3342;
@@ -14,9 +19,9 @@
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2.5rem;
-  --radius-s: 6px;
-  --radius-m: 10px;
+  --radius-s: 0.375rem;
+  --radius-m: 0.625rem;
   --radius-pill: 999px;
-  --page-width: 1280px;
-  --card-min: 220px;
+  --page-width: 120rem;
+  --card-min: 16rem;
 }
