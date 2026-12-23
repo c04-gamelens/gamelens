@@ -9,6 +9,11 @@ from pydantic import (
     computed_field,
     field_validator,
 )
+from sqlalchemy import Interval
+
+from server.models import FormatoImmagine, TipoProvvedimento
+
+from .models import StatoAccount, StatoTicket, TipoAccount
 
 
 class OrmModel(BaseModel):
@@ -21,7 +26,7 @@ class OrmModel(BaseModel):
 
 # Account
 class AccountInput(OrmModel):
-    tipo: str
+    tipo: TipoAccount
     email: str = Field(min_length=3, max_length=255)
 
     @field_validator("email")
@@ -43,7 +48,7 @@ class UtenteInput(OrmModel):
     nickname: str = Field(min_length=1, max_length=30)
     biografia: str | None = None
     avatar: str | None = None
-    stato_account: str = "ATTIVO"
+    stato_account: StatoAccount = Field(default=StatoAccount.ATTIVO)
 
 
 class UtenteOutput(UtenteInput):
@@ -61,7 +66,7 @@ class VideogiocoInput(OrmModel):
     igdb_id: int
     nome: str = Field(max_length=200)
     executables: list[str] = Field(default_factory=list)
-    cover: str | None = Field(default=None, max_length=100)
+    cover: str | None = Field(default=None)
 
 
 class VideogiocoOutput(VideogiocoInput):
@@ -70,7 +75,7 @@ class VideogiocoOutput(VideogiocoInput):
 
 # Cattura
 class CatturaInput(OrmModel):
-    formato: str
+    formato: FormatoImmagine
     dimensione: int = Field(gt=0, lt=20_000_000)  # ~20MB
     cloudinary_public_id: str  # percorso file cloudinary
     cloudinary_url: str  # url da invia, preso dalla risposta cloudinary
@@ -121,7 +126,7 @@ class TicketInput(OrmModel):
     utente_id: int
     post_id: int
     admin_id: int | None = Field(default=None)
-    stato: str = Field(default="APERTO")
+    stato: StatoTicket = Field(default=StatoTicket.APERTO)
 
 
 class TicketOutput(TicketInput):
@@ -147,8 +152,8 @@ class ProvvedimentoInput(OrmModel):
     ticket_id: int
     admin_id: int
     utente_id: int
-    tipo: str  # TODO allineare a tipo_provvedimento quando definito
-    durata: int  # TODO allineare a INTERVAL quando definito
+    tipo: TipoProvvedimento
+    durata: Interval
     motivazione: str
 
 
