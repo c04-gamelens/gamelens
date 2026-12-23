@@ -17,7 +17,7 @@ class OrmModel(BaseModel):
     model_config = ConfigDict(
         from_attributes=True,
         validate_by_name=True,
-        validate_by_alias=True,
+        validate_by_alias=True,  # valida per alias, nome alternativo al campo
     )
 
 
@@ -67,7 +67,7 @@ class VideogiocoInput(OrmModel):
 
 
 class VideogiocoOutput(VideogiocoInput):
-    pass
+    pass  # per non usare la stessa classe per I e O
 
 
 # Cattura
@@ -173,15 +173,17 @@ class ErrorOutput(OrmModel):
     messaggio: str = Field(examples=["Il post richiesto non esiste./esempio"])
 
 
-# Pagina di risultati
+# Pagina dei risultati
 class Pagina[T](OrmModel):
-    items: list[T]
+    items: list[T]  # elementi pagina corrente
+    # numero totale di elementi che soddisfano la ricerca su tutte le pagine
     total: int = Field(ge=0)
-    page: int = Field(ge=1)
-    size: int = Field(ge=1)
+    page: int = Field(ge=1)  # numero pagina corrente
+    size: int = Field(ge=1)  # dimensione richiesta della pagina, quanti elementi al massimo ci sono
 
     @computed_field
     @property
+    # calcola il numero di pagine, per mandare al client il numero di pagine che deve renderizzare
     def pages(self) -> int:
         return ceil(self.total / self.size)
 

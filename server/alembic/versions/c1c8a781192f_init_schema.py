@@ -208,7 +208,7 @@ def upgrade() -> None:
         sa.Column("utente_id", sa.BigInteger(), nullable=False),
         sa.Column(
             "tipo",
-            sa.Enum("AMMONIMENTO", "SOSPENSIONE", "BAN", "SHADOW_BAN", name="tipo_provvedimento"),
+            sa.Enum("SOSPENSIONE", "BAN", "SHADOW_BAN", name="tipo_provvedimento"),
             nullable=False,
         ),
         sa.Column("durata", sa.Interval(), nullable=False),

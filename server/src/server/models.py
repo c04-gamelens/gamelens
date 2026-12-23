@@ -79,6 +79,7 @@ class Account(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    # sessioni attive sotto l'account
     sessioni: Mapped[list[Sessione]] = relationship(
         back_populates="account",
         cascade="all, delete-orphan",
@@ -136,7 +137,7 @@ class Utente(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
-    provvedimenti: Mapped[list[ProvvedimentoDisciplinare]] = relationship(
+    provvedimenti: Mapped[list[ProvvedimentoDisciplinare]] = relationship(  # ricevuti
         back_populates="utente",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -164,7 +165,9 @@ class Amministratore(Base):
     )
 
     account: Mapped[Account] = relationship(back_populates="amministratore")
+    # ticket presi in carico
     ticket: Mapped[list[Ticket]] = relationship(back_populates="admin")
+    # provvedimenti emessi
     provvedimenti: Mapped[list[ProvvedimentoDisciplinare]] = relationship(back_populates="admin")
 
 
@@ -173,6 +176,7 @@ class Videogioco(Base):
 
     igdb_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     nome: Mapped[str] = mapped_column(String(200), nullable=False)
+    # nomi dei possibili eseguibili
     executables: Mapped[list[str]] = mapped_column(
         ARRAY(String), nullable=False, server_default="{}"
     )
@@ -187,6 +191,7 @@ class Cattura(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     formato_immagine: Mapped[FormatoImmagine] = mapped_column(formato_immagine_enum, nullable=False)
+    # dimensione in byte
     dimensione: Mapped[int] = mapped_column(BigInteger, nullable=False)
     cloudinary_public_id: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     cloudinary_url: Mapped[str] = mapped_column(Text, nullable=False)
@@ -198,6 +203,8 @@ class Post(Base):
     __tablename__ = "post"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+
+    # post dipende dall'utente che pubblica
     utente_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("utente.account_id", ondelete="CASCADE"),
@@ -215,6 +222,7 @@ class Post(Base):
         unique=True,
     )
     descrizione: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     data_pubblicazione: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -224,6 +232,9 @@ class Post(Base):
     utente: Mapped[Utente] = relationship(back_populates="post")
     videogioco: Mapped[Videogioco] = relationship(back_populates="posts")
     cattura: Mapped[Cattura] = relationship(back_populates="post")
+
+    # elementi che dipengono dal post
+
     preferiti: Mapped[list[Preferito]] = relationship(
         back_populates="post",
         cascade="all, delete-orphan",
@@ -285,6 +296,7 @@ class Badge(Base):
     )
     nome: Mapped[str] = mapped_column(String(100), nullable=False)
     descrizione: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # url o percorso
     icona: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     utente: Mapped[Utente] = relationship(back_populates="badge")
@@ -295,11 +307,13 @@ class Ticket(Base):
     __tablename__ = "ticket"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+
     post_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("post.id", ondelete="CASCADE"),
         nullable=False,
     )
+    # assegnato quando viene preso in carico
     admin_id: Mapped[int | None] = mapped_column(
         BigInteger,
         ForeignKey("amministratore.account_id", ondelete="SET NULL"),
@@ -327,6 +341,8 @@ class Segnalazione(Base):
     __tablename__ = "segnalazione"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+
+    # id dell'utente di chi segnala
     utente_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("utente.account_id", ondelete="CASCADE"),
@@ -337,6 +353,7 @@ class Segnalazione(Base):
         ForeignKey("post.id", ondelete="CASCADE"),
         nullable=False,
     )
+    # null finche' non e' presa in esame
     ticket_id: Mapped[int | None] = mapped_column(
         BigInteger,
         ForeignKey("ticket.id", ondelete="SET NULL"),
@@ -347,6 +364,7 @@ class Segnalazione(Base):
         nullable=False,
         server_default=func.now(),
     )
+
     motivazione: Mapped[str] = mapped_column(Text, nullable=False)
 
     utente: Mapped[Utente] = relationship(back_populates="segnalazioni")
@@ -356,6 +374,7 @@ class Segnalazione(Base):
 
 class ProvvedimentoDisciplinare(Base):
     __tablename__ = "provvedimento_disciplinare"
+
     __table_args__ = (CheckConstraint("durata > INTERVAL '0'", name="ck_prov_durata"),)
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -363,7 +382,7 @@ class ProvvedimentoDisciplinare(Base):
         BigInteger,
         ForeignKey("ticket.id"),
         nullable=False,
-        unique=True,
+        unique=True,  # un ticket massimo un provvedimento
     )
     admin_id: Mapped[int] = mapped_column(
         BigInteger,
@@ -375,9 +394,13 @@ class ProvvedimentoDisciplinare(Base):
         ForeignKey("utente.account_id", ondelete="CASCADE"),
         nullable=False,
     )
+
     tipo: Mapped[TipoProvvedimento] = mapped_column(tipo_provvedimento_enum, nullable=False)
+
     durata: Mapped[timedelta] = mapped_column(Interval, nullable=False)
+
     motivazione: Mapped[str] = mapped_column(Text, nullable=False)
+
     data_provvedimento: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -391,28 +414,37 @@ class ProvvedimentoDisciplinare(Base):
 
 class Sessione(Base):
     __tablename__ = "sessione"
+    # sessione puo' essere solo sul web o sul client desktop
     __table_args__ = (CheckConstraint("client IN ('web', 'desktop')", name="ck_sessione_client"),)
 
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+    # account della sessione
     account_id: Mapped[int] = mapped_column(
         BigInteger,
         ForeignKey("account.id", ondelete="CASCADE"),
         nullable=False,
     )
+
+    # tipo di client e' stato aperta la sessione
     client: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
         default="web",
         server_default=text("'web'"),
     )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
     )
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # scadenza sessione da imposta all'apertura
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    # null sessione non revocata; altri valori logout/revoca manuale
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     account: Mapped[Account] = relationship(back_populates="sessioni")
 
 

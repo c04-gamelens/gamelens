@@ -38,7 +38,7 @@ class IgdbClient:
         # Riusa il token finché non sta per scadere
         if self._token and time.time() < self._expires_at - 60:
             return self._token
-        res = await self._http.post(
+        response = await self._http.post(
             TOKEN_URL,
             params={
                 "client_id": settings.twitch_client_id,
@@ -46,8 +46,8 @@ class IgdbClient:
                 "grant_type": "client_credentials",
             },
         )
-        res.raise_for_status()
-        data = res.json()
+        response.raise_for_status()
+        data = response.json()
         self._token = str(data["access_token"])
         self._expires_at = time.time() + data["expires_in"]
         return str(self._token)
@@ -60,7 +60,7 @@ class IgdbClient:
 
     async def _post(self, endpoint: str, body: str) -> dict[str, int] | list[dict[str, Any]]:
         token = await self._get_token()
-        res = await self._http.post(
+        response = await self._http.post(
             f"{IGDB_URL}/{endpoint}",
             content=body,
             headers={
@@ -69,8 +69,8 @@ class IgdbClient:
                 "Accept": "application/json",
             },
         )
-        res.raise_for_status()
-        return cast(dict[str, int] | list[dict[str, Any]], res.json())
+        response.raise_for_status()
+        return cast(dict[str, int] | list[dict[str, Any]], response.json())
 
     async def random_games(self, limit: int) -> list[dict[str, Any]]:
         # 1) quanti giochi rispettano il filtro
