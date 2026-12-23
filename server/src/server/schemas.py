@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from math import ceil
 
 from pydantic import (
@@ -9,7 +9,6 @@ from pydantic import (
     computed_field,
     field_validator,
 )
-from sqlalchemy import Interval
 
 from .models import FormatoImmagine, StatoAccount, StatoTicket, TipoAccount, TipoProvvedimento
 
@@ -151,7 +150,7 @@ class ProvvedimentoInput(OrmModel):
     admin_id: int
     utente_id: int
     tipo: TipoProvvedimento
-    durata: Interval
+    durata: timedelta | None = None
     motivazione: str
 
 

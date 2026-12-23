@@ -223,7 +223,7 @@ class Post(Base):
     )
 
     utente: Mapped[Utente] = relationship(back_populates="post")
-    videogioco: Mapped[Videogioco] = relationship(back_populates="post")
+    videogioco: Mapped[Videogioco] = relationship(back_populates="posts")
     cattura: Mapped[Cattura] = relationship(back_populates="post")
     preferiti: Mapped[list[Preferito]] = relationship(
         back_populates="post",
