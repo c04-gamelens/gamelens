@@ -5,7 +5,7 @@ BEGIN;
 -- ---------------------------------------------------------------------
 CREATE TYPE tipo_account        AS ENUM ('UTENTE', 'AMMINISTRATORE');
 CREATE TYPE stato_account       AS ENUM ('ATTIVO', 'SOSPESO', 'SHADOW_BAN');
-CREATE TYPE tipo_provvedimento  AS ENUM ('AMMONIMENTO', 'SOSPENSIONE', 'BAN', 'SHADOW_BAN');
+CREATE TYPE tipo_provvedimento  AS ENUM ('SOSPENSIONE', 'BAN', 'SHADOW_BAN');
 CREATE TYPE stato_ticket        AS ENUM ('APERTO', 'CHIUSO');
 CREATE TYPE formato_immagine    AS ENUM ('PNG', 'JPG', 'WEBP');
 -- CREATE TYPE motivazione_segnalazione      AS ENUM (da definire la lista delle motivazioni);

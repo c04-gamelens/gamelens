@@ -35,7 +35,6 @@ class StatoAccount(enum.StrEnum):
 
 
 class TipoProvvedimento(enum.StrEnum):
-    AMMONIMENTO = "AMMONIMENTO"
     SOSPENSIONE = "SOSPENSIONE"
     BAN = "BAN"
     SHADOW_BAN = "SHADOW_BAN"
