@@ -1,24 +1,29 @@
 from datetime import datetime
+from math import ceil
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, computed_field
 
 
-class ORMModel(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class OrmModel(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True,
+        validate_by_name=True,
+        validate_by_alias=True,
+    )
 
 
 # Account
-class AccountInput(BaseModel):
+class AccountInput(OrmModel):
     tipo: str
-    email: str
+    email: EmailStr
 
 
-class AccountOutput(ORMModel, AccountInput):
+class AccountOutput(AccountInput):
     account_id: int = Field(validation_alias=AliasChoices("account_id", "id"))
 
 
 # Utente
-class UtenteInput(BaseModel):
+class UtenteInput(OrmModel):
     account_id: int
     nickname: str = Field(min_length=1, max_length=30)
     biografia: str | None = None
@@ -26,115 +31,144 @@ class UtenteInput(BaseModel):
     stato_account: str = "ATTIVO"
 
 
-class UtenteOutput(ORMModel, UtenteInput):
-    email: str | None = None
+class UtenteOutput(UtenteInput):
+    email: EmailStr
 
 
 # Amministratore
-class AmministratoreOutput(ORMModel):
+class AmministratoreOutput(OrmModel):
+    email: EmailStr
     account_id: int = Field(validation_alias=AliasChoices("account_id", "id"))
-    email: str | None = None
 
 
 # Videogioco
-class VideogiocoIO(ORMModel):
-    id: int
+class VideogiocoIO(OrmModel):
+    gioco_id: int
     nome: str
-    cover: str | None = None
+    link_cover: str | None = Field(default=None)
     genere: str
     sviluppatore: str
+    anno_uscita: datetime | None
 
 
 # Cattura
-class CatturaInput(BaseModel):
+class CatturaInput(OrmModel):
     formato: str
-    dimensione: int = Field(gt=0, lt=20_000_000)
-    cloudinary_public_id: str
-    cloudinary_url: str
+    dimensione: int = Field(gt=0, lt=20_000_000)  # ~20MB
+    cloudinary_public_id: str  # percorso file cloudinary
+    cloudinary_url: str  # url da invia, preso dalla risposta cloudinary
 
 
-class CatturaOutput(ORMModel, CatturaInput):
-    id: int | str
+class CatturaOutput(CatturaInput):
+    id: int
 
 
 # Post
-class PostInput(BaseModel):
-    descrizione: str | None = None
+class PostInput(OrmModel):
+    descrizione: str | None = Field(default=None)
     utente_id: int
     videogioco_id: int
     cattura_id: int
+    titolo: str
+    badge: list[BadgeInput]
 
 
-class PostOutput(ORMModel, PostInput):
+class PostOutput(PostInput):
     post_id: int = Field(validation_alias=AliasChoices("post_id", "id"))
     data_pubblicazione: datetime
 
 
 # Preferito
-class PreferitoInput(BaseModel):
+class PreferitoInput(OrmModel):
     utente_id: int
     post_id: int
 
 
-class PreferitoOutput(ORMModel, PreferitoInput):
+class PreferitoOutput(PreferitoInput):
     data_salvataggio: datetime
 
 
 # Badge
-class BadgeInput(BaseModel):
+class BadgeInput(OrmModel):
     utente_id: int
     post_id: int
     nome: str
-    descrizione: str | None = None
-    icona: str
+    descrizione: str | None = Field(default=None)
+    icona: str | None
 
 
-class BadgeOutput(ORMModel, BadgeInput):
+class BadgeOutput(BadgeInput):
     id: int
 
 
 # Ticket
-class TicketInput(BaseModel):
+class TicketInput(OrmModel):
     utente_id: int
     post_id: int
-    admin_id: int | None = None
-    stato: str = "Aperto"
+    admin_id: int | None = Field(default=None)
+    stato: str = Field(default="Aperto")
 
 
-class TicketOutput(ORMModel, TicketInput):
+class TicketOutput(TicketInput):
     id: int
     data_creazione: datetime
 
 
 # Segnalazione
-class SegnalazioneInput(BaseModel):
+class SegnalazioneInput(OrmModel):
     utente_id: int
     post_id: int
-    ticket_id: int | None = None
+    ticket: int | None = Field(default=None)
     motivazione: str
 
 
-class SegnalazioneOutput(ORMModel, SegnalazioneInput):
+class SegnalazioneOutput(SegnalazioneInput):
     id: int
     data_segnalazione: datetime
 
 
-# Provvedimento disciplinare
-class ProvvedimentoInput(BaseModel):
+# Provvedimento_disciplinare
+class ProvvedimentoInput(OrmModel):
     ticket_id: int
     admin_id: int
     utente_id: int
-    tipo: str
-    durata: int
-    motivazione: str
+    tipo: str  # TODO da cambiare quando si sa sql alchemy cosa manda
+    durata: int  # TODO da cambiare quando si sa sql alchemy cosa prende
+    motivazione: str  # TODO da cambiare quando si sa sql alchemy cosa manda
 
 
-class ProvvedimentoOutput(ORMModel, ProvvedimentoInput):
+class ProvvedimentoOutput(ProvvedimentoInput):
     id: int
     data_provvedimento: datetime
 
 
-class ErrorOut(BaseModel):
-    """Corpo degli errori applicativi (401, 403, 404)."""
+# Statistiche
+class StatistichePiattaformaOutput(OrmModel):
+    totale_post: int = 0
+    totale_utenti: int = 0
+    totale_giochi: int = 0
 
-    detail: str
+
+# Errore
+class ErrorOut(OrmModel):
+    dettagli: str
+    codice: str = Field(examples=["post_non_trovato_esempio"])
+    messaggio: str = Field(examples=["Il post richiesto non esiste./esempio"])
+
+
+# Pagina di risultati
+class Pagina[T](OrmModel):
+    items: list[T]
+    total: int = Field(ge=0)
+    page: int = Field(ge=1)
+    size: int = Field(ge=1)
+
+    @computed_field
+    @property
+    def pages(self) -> int:
+        return ceil(self.total / self.size)
+
+
+PaginaPost = Pagina[PostOutput]
+PaginaGiochi = Pagina[VideogiocoIO]
+PaginaUtenti = Pagina[UtenteOutput]
