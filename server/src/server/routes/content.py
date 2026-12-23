@@ -1,13 +1,12 @@
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from server.database import get_db
 from server.models import Post, Utente, Videogioco
 from server.schemas import (
-    ErrorOutput,
     PaginaGiochi,
     PaginaPost,
     StatistichePiattaformaOutput,
@@ -15,19 +14,12 @@ from server.schemas import (
 
 router = APIRouter(prefix="/api", tags=["content"])
 
-ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
-    status.HTTP_401_UNAUTHORIZED: {"model": ErrorOutput, "description": "Non autenticato"},
-    status.HTTP_403_FORBIDDEN: {"model": ErrorOutput, "description": "Non autorizzato"},
-    status.HTTP_404_NOT_FOUND: {"model": ErrorOutput, "description": "Risorsa non trovata"},
-}
-
 DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.get(
     "/posts",
     response_model=PaginaPost,
-    responses=ERROR_RESPONSES,
     summary="Elenco post paginato (GL-RF-NP-01)",
 )
 def get_posts(
@@ -52,7 +44,6 @@ def get_posts(
 @router.get(
     "/games",
     response_model=PaginaGiochi,
-    responses=ERROR_RESPONSES,
     summary="Elenco videogiochi paginato (GL-RF-NP-11)",
 )
 def get_games(
@@ -77,7 +68,6 @@ def get_games(
 @router.get(
     "/stats",
     response_model=StatistichePiattaformaOutput,
-    responses=ERROR_RESPONSES,
     summary="Statistiche aggregate della piattaforma (GL-RF-NP-09)",
 )
 def get_stats(db: DbSession) -> StatistichePiattaformaOutput:
