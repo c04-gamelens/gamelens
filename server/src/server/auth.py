@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .database import get_db
 from .dependencies import SESSION_COOKIE, get_current_user, hash_session_token, require_session_id
-from .schemas import ErrorOut, UtenteOutput
+from .schemas import ErrorOutput, UtenteOutput
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -63,9 +63,9 @@ def google_login(
     ),
     response_model=UtenteOutput,
     responses={
-        401: {"model": ErrorOut, "description": "Nessuna sessione valida (visitatore)"},
-        403: {"model": ErrorOut, "description": "Account sospeso o bannato"},
-        404: {"model": ErrorOut, "description": "Account della sessione non più esistente"},
+        401: {"model": ErrorOutput, "description": "Nessuna sessione valida (visitatore)"},
+        403: {"model": ErrorOutput, "description": "Account sospeso o bannato"},
+        404: {"model": ErrorOutput, "description": "Account della sessione non più esistente"},
     },
 )
 def me(user: Annotated[UtenteOutput, Depends(get_current_user)]) -> UtenteOutput:
@@ -78,8 +78,8 @@ def me(user: Annotated[UtenteOutput, Depends(get_current_user)]) -> UtenteOutput
     description="GL-RF-GAP-06: invalida la sessione e cancella il cookie.",
     status_code=204,
     responses={
-        401: {"model": ErrorOut, "description": "Nessuna sessione da chiudere"},
-        403: {"model": ErrorOut, "description": "Origine della richiesta non consentita (CSRF)"},
+        401: {"model": ErrorOutput, "description": "Nessuna sessione da chiudere"},
+        403: {"model": ErrorOutput, "description": "Origine della richiesta non consentita (CSRF)"},
     },
 )
 def logout(

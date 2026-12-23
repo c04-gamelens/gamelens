@@ -48,7 +48,7 @@ class VideogiocoIO(OrmModel):
     link_cover: str | None = Field(default=None)
     genere: str
     sviluppatore: str
-    anno_uscita: datetime | None
+    anno_uscita: datetime | None = Field(default=None)
 
 
 # Cattura
@@ -61,21 +61,6 @@ class CatturaInput(OrmModel):
 
 class CatturaOutput(CatturaInput):
     id: int
-
-
-# Post
-class PostInput(OrmModel):
-    descrizione: str | None = Field(default=None)
-    utente_id: int
-    videogioco_id: int
-    cattura_id: int
-    titolo: str
-    badge: list[BadgeInput]
-
-
-class PostOutput(PostInput):
-    post_id: int = Field(validation_alias=AliasChoices("post_id", "id"))
-    data_pubblicazione: datetime
 
 
 # Preferito
@@ -94,11 +79,26 @@ class BadgeInput(OrmModel):
     post_id: int
     nome: str
     descrizione: str | None = Field(default=None)
-    icona: str | None
+    icona: str | None = Field(default=None)
 
 
 class BadgeOutput(BadgeInput):
     id: int
+
+
+# Post
+class PostInput(OrmModel):
+    descrizione: str | None = Field(default=None)
+    utente_id: int
+    videogioco_id: int
+    cattura_id: int
+    titolo: str
+    badge: list[BadgeInput]
+
+
+class PostOutput(PostInput):
+    post_id: int = Field(validation_alias=AliasChoices("post_id", "id"))
+    data_pubblicazione: datetime
 
 
 # Ticket
@@ -150,7 +150,7 @@ class StatistichePiattaformaOutput(OrmModel):
 
 
 # Errore
-class ErrorOut(OrmModel):
+class ErrorOutput(OrmModel):
     dettagli: str
     codice: str = Field(examples=["post_non_trovato_esempio"])
     messaggio: str = Field(examples=["Il post richiesto non esiste./esempio"])
