@@ -1,7 +1,14 @@
 from datetime import datetime
 from math import ceil
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, computed_field
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+)
 
 
 class OrmModel(BaseModel):
@@ -15,7 +22,15 @@ class OrmModel(BaseModel):
 # Account
 class AccountInput(OrmModel):
     tipo: str
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def check_email_format(cls, v: str) -> str:
+        value = v.strip()
+        if "@" not in value or value.startswith("@") or value.endswith("@"):
+            raise ValueError("Email non valida")
+        return value
 
 
 class AccountOutput(AccountInput):
@@ -32,23 +47,25 @@ class UtenteInput(OrmModel):
 
 
 class UtenteOutput(UtenteInput):
-    email: EmailStr
+    email: str
 
 
 # Amministratore
 class AmministratoreOutput(OrmModel):
-    email: EmailStr
+    email: str
     account_id: int = Field(validation_alias=AliasChoices("account_id", "id"))
 
 
 # Videogioco
-class VideogiocoIO(OrmModel):
-    gioco_id: int
-    nome: str
-    link_cover: str | None = Field(default=None)
-    genere: str
-    sviluppatore: str
-    anno_uscita: datetime | None = Field(default=None)
+class VideogiocoInput(OrmModel):
+    igdb_id: int
+    nome: str = Field(max_length=200)
+    executables: list[str] = Field(default_factory=list)
+    cover: str | None = Field(default=None, max_length=100)
+
+
+class VideogiocoOutput(VideogiocoInput):
+    pass
 
 
 # Cattura
@@ -77,7 +94,7 @@ class PreferitoOutput(PreferitoInput):
 class BadgeInput(OrmModel):
     utente_id: int
     post_id: int
-    nome: str
+    nome: str = Field(max_length=100)
     descrizione: str | None = Field(default=None)
     icona: str | None = Field(default=None)
 
@@ -88,12 +105,10 @@ class BadgeOutput(BadgeInput):
 
 # Post
 class PostInput(OrmModel):
-    descrizione: str | None = Field(default=None)
     utente_id: int
     videogioco_id: int
     cattura_id: int
-    titolo: str
-    badge: list[BadgeInput]
+    descrizione: str | None = Field(default=None)
 
 
 class PostOutput(PostInput):
@@ -106,7 +121,7 @@ class TicketInput(OrmModel):
     utente_id: int
     post_id: int
     admin_id: int | None = Field(default=None)
-    stato: str = Field(default="Aperto")
+    stato: str = Field(default="APERTO")
 
 
 class TicketOutput(TicketInput):
@@ -118,7 +133,7 @@ class TicketOutput(TicketInput):
 class SegnalazioneInput(OrmModel):
     utente_id: int
     post_id: int
-    ticket: int | None = Field(default=None)
+    ticket_id: int | None = Field(default=None)
     motivazione: str
 
 
@@ -127,14 +142,14 @@ class SegnalazioneOutput(SegnalazioneInput):
     data_segnalazione: datetime
 
 
-# Provvedimento_disciplinare
+# Provvedimento disciplinare
 class ProvvedimentoInput(OrmModel):
     ticket_id: int
     admin_id: int
     utente_id: int
-    tipo: str  # TODO da cambiare quando si sa sql alchemy cosa manda
-    durata: int  # TODO da cambiare quando si sa sql alchemy cosa prende
-    motivazione: str  # TODO da cambiare quando si sa sql alchemy cosa manda
+    tipo: str  # TODO allineare a tipo_provvedimento quando definito
+    durata: int  # TODO allineare a INTERVAL quando definito
+    motivazione: str
 
 
 class ProvvedimentoOutput(ProvvedimentoInput):
@@ -170,5 +185,5 @@ class Pagina[T](OrmModel):
 
 
 PaginaPost = Pagina[PostOutput]
-PaginaGiochi = Pagina[VideogiocoIO]
+PaginaGiochi = Pagina[VideogiocoOutput]
 PaginaUtenti = Pagina[UtenteOutput]

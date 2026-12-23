@@ -172,17 +172,14 @@ class Amministratore(Base):
 class Videogioco(Base):
     __tablename__ = "videogioco"
 
-    igdb_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    igdb_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     nome: Mapped[str] = mapped_column(String(200), nullable=False)
     executables: Mapped[list[str]] = mapped_column(
-        ARRAY(Text),
-        nullable=False,
-        default=list,
-        server_default=text("'{}'::text[]"),
+        ARRAY(String), nullable=False, server_default="{}"
     )
     cover: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
-    post: Mapped[list[Post]] = relationship(back_populates="videogioco")
+    posts: Mapped[list[Post]] = relationship(back_populates="videogioco")
 
 
 class Cattura(Base):
