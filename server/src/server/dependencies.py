@@ -2,10 +2,11 @@ import hashlib
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException
-from sqlalchemy import text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .database import get_db
+from .models import Account, Sessione, Utente
 from .schemas import UtenteOutput
 
 SESSION_COOKIE = "gamelens_session"
@@ -35,32 +36,27 @@ def get_current_user(
     - 'ATTIVO' e 'SHADOW_BAN'                -> 200
     """
     token_hash = hash_session_token(session_id)
-
-    row = (
-        db.execute(
-            text(
-                """
-            SELECT
-                a.id,
-                a.email,
-                a.tipo,
-                u.nickname,
-                u.biografia,
-                u.avatar,
-                u.stato_account
-            FROM sessione s
-            LEFT JOIN account a ON a.id = s.account_id
-            LEFT JOIN utente u ON u.account_id = a.id
-            WHERE s.token_hash = :token_hash
-              AND s.revoked_at IS NULL
-              AND s.expires_at > now()
-            """
-            ),
-            {"token_hash": token_hash},
+    stmt = (
+        select(
+            Account.id,
+            Account.email,
+            Account.tipo,
+            Utente.nickname,
+            Utente.biografia,
+            Utente.avatar,
+            Utente.stato_account,
         )
-        .mappings()
-        .first()
+        .select_from(Sessione)
+        .outerjoin(Account, Account.id == Sessione.account_id)
+        .outerjoin(Utente.account_id == Account.id)
+        .where(
+            Sessione.token_hash == token_hash,
+            Sessione.revoked_at.is_(None),
+            Sessione.expires_at > func.now(),
+        )
     )
+
+    row = db.execute(stmt).mappings().first()
 
     if row is None:
         raise HTTPException(status_code=401, detail="Sessione non valida o scaduta")

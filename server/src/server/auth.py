@@ -2,12 +2,13 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy import text
+from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
 from .config import settings
 from .database import get_db
 from .dependencies import SESSION_COOKIE, get_current_user, hash_session_token, require_session_id
+from .models import Sessione
 from .schemas import ErrorOutput, UtenteOutput
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -91,19 +92,18 @@ def logout(
         raise HTTPException(status_code=403, detail="Origine non consentita")
 
     token_hash = hash_session_token(session_id)
-    db.execute(
-        text(
-            """
-            UPDATE sessione
-            SET revoked_at = now()
-            WHERE token_hash = :token_hash
-              AND revoked_at IS NULL
-            """
-        ),
-        {"token_hash": token_hash},
-    )
-    db.commit()
 
+    stmt = (
+        update(Sessione)
+        .where(
+            Sessione.token_hash == token_hash,
+            Sessione.revoked_at.is_(None),
+        )
+        .values(revoked_at=func.now())
+    )
+
+    db.execute(stmt)
+    db.commit()
     response = Response(status_code=204)
     response.delete_cookie(SESSION_COOKIE, path="/")
     return response
