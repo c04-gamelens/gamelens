@@ -6,14 +6,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from server.auth import router as auth_router
 from server.config import settings
-from server.igdb import IgdbClient
+from server.routes.content import router as content_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.igdb = IgdbClient()
     yield
-    await app.state.igdb.close()
 
 
 app = FastAPI(title="Games API", lifespan=lifespan)
@@ -27,3 +25,4 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(content_router)
