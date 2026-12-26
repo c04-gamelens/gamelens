@@ -1,3 +1,10 @@
+/* PROVA: l'outline rosso si toglie dopo il controllo */
+main {
+  min-height: 75vh;
+}
+footer.ft {
+  margin-top: 5rem;
+}
 * {
   box-sizing: border-box;
 }
