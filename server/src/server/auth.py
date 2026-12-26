@@ -25,8 +25,8 @@ FIXED_GOOGLE_AUTH_URL = (
     "/google/login",
     summary="Avvia il login/registrazione con Google",
     description=(
-        "GL-RF-GAP-01 (registrazione) e GL-RF-GAP-02 (autenticazione): con Google "
-        "i due flussi coincidono, al primo accesso l'account viene creato. "
+        "sia per la registrazione e sia per l'autenticazione con Google "
+        "i due flussi coincidono, l'account viene creato al primo accesso. "
         "Risponde con un redirect 302 verso Google."
     ),
     status_code=302,
@@ -41,7 +41,7 @@ FIXED_GOOGLE_AUTH_URL = (
 def google_login(
     client: Annotated[
         Literal["web", "desktop"],
-        Query(description="Chi avvia il login. 'desktop' = client Tauri (GL-RF-GAP-05)."),
+        Query(description="Chi avvia il login. 'desktop' = client desktop"),
     ] = "web",
     redirect_to: Annotated[
         str,
@@ -76,7 +76,7 @@ def me(user: Annotated[UtenteOutput, Depends(get_current_user)]) -> UtenteOutput
 @router.post(
     "/logout",
     summary="Disconnette l'utente",
-    description="GL-RF-GAP-06: invalida la sessione e cancella il cookie.",
+    description="invalida la sessione e cancella il cookie.",
     status_code=204,
     responses={
         401: {"model": ErrorOutput, "description": "Nessuna sessione da chiudere"},

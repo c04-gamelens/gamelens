@@ -44,7 +44,7 @@ def get_posts(
 @router.get(
     "/games",
     response_model=PaginaGiochi,
-    summary="Elenco videogiochi paginato (GL-RF-NP-11)",
+    summary="restituisce l'elenco paginato dei videogiochi",
 )
 def get_games(
     db: DbSession,
@@ -68,7 +68,7 @@ def get_games(
 @router.get(
     "/stats",
     response_model=StatistichePiattaformaOutput,
-    summary="Statistiche aggregate della piattaforma (GL-RF-NP-09)",
+    summary="restituisce le statistiche aggregate della piattaforma",
 )
 def get_stats(db: DbSession) -> StatistichePiattaformaOutput:
     totale_post = db.scalar(select(func.count()).select_from(Post)) or 0
