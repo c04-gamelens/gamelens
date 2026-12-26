@@ -48,7 +48,7 @@ def get_current_user(
         )
         .select_from(Sessione)
         .outerjoin(Account, Account.id == Sessione.account_id)
-        .outerjoin(Utente.account_id == Account.id)
+        .outerjoin(Utente, Utente.account_id == Account.id)
         .where(
             Sessione.token_hash == token_hash,
             Sessione.revoked_at.is_(None),
