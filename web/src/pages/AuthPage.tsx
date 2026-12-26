@@ -1,4 +1,5 @@
 import { Link, Navigate } from 'react-router';
+import logoImg from '../assets/logo.png';
 import { useAuth } from '../auth';
 import { Button } from '../components/ui';
 
@@ -10,7 +11,7 @@ export function AuthPage({ mode }: { mode: 'accedi' | 'registrati' }) {
   return (
     <main className="container auth">
       <div className="auth__card">
-        <strong className="logo">Gamelens</strong>
+        <img className="auth__logo" src={logoImg} alt="Gamelens" />
         <Button onClick={login}>
           {isLogin ? 'Accedi con Google' : 'Registrati con Google'}
         </Button>
