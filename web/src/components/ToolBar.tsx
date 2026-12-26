@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useCloseMenu } from '../hooks/useCloseMenu';
 
 const genres = [
   'Sparatutto',
@@ -11,9 +12,12 @@ const genres = [
 ];
 const sorts = ['dai più recenti', 'dai più apprezzati'];
 
-function Menu({ label, children }: { label: string; children: ReactNode }) {
+type MenuProps = { label: string; closeOn?: string; children: ReactNode };
+
+function Menu({ label, closeOn, children }: MenuProps) {
+  const ref = useCloseMenu(closeOn);
   return (
-    <details className="menu">
+    <details className="menu" ref={ref}>
       <summary>
         {label} <ChevronDown size={14} aria-hidden />
       </summary>
@@ -23,12 +27,19 @@ function Menu({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function Toolbar() {
+  const [sort, setSort] = useState(sorts[0]);
+
   return (
     <div className="toolbar">
-      <Menu label="Ordina: dai più recenti">
+      <Menu label={`Ordina: ${sort}`} closeOn="label">
         {sorts.map((s) => (
           <label key={s}>
-            <input type="radio" name="ordine" defaultChecked={s === sorts[0]} />{' '}
+            <input
+              type="radio"
+              name="ordine"
+              checked={s === sort}
+              onChange={() => setSort(s)}
+            />{' '}
             {s}
           </label>
         ))}

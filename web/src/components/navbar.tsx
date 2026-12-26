@@ -1,8 +1,9 @@
 import { Download, Search, Upload } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth';
-import { Avatar } from './Avatar';
 import { TextField } from './ui';
+import { UserMenu } from './UserMenu';
+import logoImg from '../assets/logo.png';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -12,7 +13,7 @@ export function Navbar() {
   return (
     <header className="navbar">
       <Link className="logo" to="/">
-        Gamelens
+        <img src={logoImg} alt="Gamelens" />
       </Link>
       <div className="navbar__search" role="search">
         <div className="search">
@@ -36,14 +37,7 @@ export function Navbar() {
           Scarica Client <Download size={14} aria-hidden />
         </a>
         {user ? (
-          <>
-            <button type="button" className="user">
-              {user.nickname} <Avatar name={user.nickname} />
-            </button>
-            <button type="button" className="link-upper" onClick={logout}>
-              Esci
-            </button>
-          </>
+          <UserMenu nickname={user.nickname} onLogout={logout} />
         ) : (
           !onAuthPage && (
             <>
