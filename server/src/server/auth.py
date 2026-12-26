@@ -52,6 +52,21 @@ def google_login(
         ),
     ] = "/",
 ) -> RedirectResponse:
+    """Avvia il login con Google.
+    Reindirizza il browser alla pagina di autenticazione di Google
+    (risposta 302).
+
+    Args:
+        client: Tipo di client che avvia il login, `web` o `desktop`.
+            Il default è `web`.
+        redirect_to: Percorso interno dell'applicazione a cui tornare dopo il
+            login. Deve iniziare con `/` (non sono ammesse URL esterne né
+            `//`, per evitare open redirect) e avere al massimo 200 caratteri.
+            Il default è `/`.
+
+    Returns:
+        Una `RedirectResponse` con status 302 verso `FIXED_GOOGLE_AUTH_URL`.
+    """
     return RedirectResponse(FIXED_GOOGLE_AUTH_URL, status_code=302)
 
 
@@ -70,6 +85,19 @@ def google_login(
     },
 )
 def me(user: Annotated[UtenteOutput, Depends(get_current_user)]) -> UtenteOutput:
+    """Restituisce il profilo dell'utente autenticato.
+
+    L'utente viene ricavato da `get_current_user`, che verifica la sessione
+    della richiesta (per esempio dal token). Se l'autenticazione fallisce,
+    la dipendenza solleva l'errore (tipicamente 401) e questa funzione non
+    viene eseguita.
+
+    Args:
+        user: Utente corrente, già autenticato, fornito da `get_current_user`.
+
+    Returns:
+        Lo stesso `UtenteOutput` ricevuto, serializzato come risposta JSON.
+    """
     return user
 
 
@@ -88,6 +116,30 @@ def logout(
     db: Annotated[Session, Depends(get_db)],
     origin: Annotated[str | None, Header()] = None,
 ) -> Response:
+    """Chiude la sessione corrente dell'utente (logout).
+
+    Controlla l'intestazione `Origin` della richiesta, revoca la sessione nel
+    database impostando `revoked_at` e cancella il cookie di sessione dal
+    browser. L'operazione è idempotente: se la sessione risulta già revocata
+    o non esiste, non cambia nulla e la risposta è comunque 204.
+
+    Args:
+        session_id: Token di sessione ricevuto dal client, fornito da
+            `require_session_id`. Nel database viene confrontato in forma
+            di hash.
+        db: Sessione del database, fornita da `get_db`.
+        origin: Valore dell'intestazione `Origin`, se presente. Se è
+            indicata, deve essere una delle origini consentite in
+            `settings.cors_origins`. Serve come protezione contro richieste
+            di logout partite da siti terzi.
+
+    Returns:
+        Una `Response` con status 204 (nessun contenuto) che elimina il
+        cookie `SESSION_COOKIE`.
+
+    Raises:
+        HTTPException: 403 se l'origine è presente ma non consentita.
+    """
     if origin is not None and origin not in settings.cors_origins:
         raise HTTPException(status_code=403, detail="Origine non consentita")
 
