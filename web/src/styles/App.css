@@ -67,15 +67,6 @@ a {
   color: inherit;
   cursor: pointer;
 }
-.field input {
-  width: 100%;
-  font: 600 0.8rem var(--font-body);
-  padding: 0.5rem 0.8rem;
-  background: var(--color-field);
-  color: inherit;
-  border: 0;
-  border-radius: var(--radius-s);
-}
 
 .navbar {
   display: grid;
@@ -218,19 +209,6 @@ a {
   font-weight: 700;
 }
 
-.banner {
-  min-height: 150px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-3);
-  background:
-    radial-gradient(ellipse at 15% 20%, #666 0, transparent 45%),
-    radial-gradient(ellipse at 75% 70%, #4a4a4a 0, transparent 50%), #0b0b0b;
-  box-shadow: 0 8px 20px #0008;
-}
 .banner__actions {
   justify-self: end;
   display: grid;
@@ -497,8 +475,8 @@ a {
   flex: none;
   display: grid;
   place-items: center;
-  width: 150px;
-  height: 150px;
+  width: 9.375rem;
+  height: 9.375rem;
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 50%;
@@ -571,12 +549,11 @@ a {
 }
 
 .banner {
-  min-height: 17rem;
+  min-height: 11rem;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--space-3);
-  /* sfondo a tutta larghezza, contenuto allineato al resto della pagina */
   padding: var(--space-3)
     max(var(--space-4), (100% - var(--page-width)) / 2 + var(--space-3));
   margin-bottom: var(--space-3);
@@ -584,6 +561,7 @@ a {
     linear-gradient(90deg, #0b0f18e6, #0b0f1899 50%, #0b0f18e6),
     var(--banner-img) center / cover,
     #0b0f18;
+  box-shadow: 0 8px 20px #0008;
 }
 
 .card__title {
