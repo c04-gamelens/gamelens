@@ -1,10 +1,13 @@
+import type { CSSProperties } from 'react';
 import { Bookmark, ImageIcon, Upload } from 'lucide-react';
 import { usePosts, useStats } from '../api';
 import { useAuth } from '../auth';
+import { BANNER_IMG } from '../demo';
 import { Avatar } from '../components/Avatar';
 import { PostCard } from './PostCard';
 import { QueryState } from '../components/QueryState';
 import { Toolbar } from '../components/ToolBar';
+import { Link } from 'react-router';
 
 function Banner() {
   const { user } = useAuth();
@@ -14,7 +17,10 @@ function Banner() {
     : ['Giochi fotografati', 'Scatti degli utenti', 'Badge assegnati'];
 
   return (
-    <section className="banner">
+    <section
+      className="banner"
+      style={{ '--banner-img': `url(${BANNER_IMG})` } as CSSProperties}
+    >
       <div className="banner__who">
         {user && <Avatar name={user.nickname} />}
         <p>
@@ -25,6 +31,7 @@ function Banner() {
       <QueryState
         query={stats}
         emptyText="Statistiche non disponibili."
+        loading={<p role="status">Carico le statistiche…</p>}
       >
         {(s) => (
           <dl className="stats">
@@ -44,17 +51,17 @@ function Banner() {
         )}
       </QueryState>
       {user && (
-        <div className="banner__actions">
-          <button type="button">
-            <Upload size={18} /> Carica
-          </button>
-          <button type="button">
-            <Bookmark size={18} /> Preferiti
-          </button>
-          <button type="button">
-            <ImageIcon size={18} /> Scatti
-          </button>
-        </div>
+        <nav className="banner__actions" aria-label="Azioni utente">
+          <Link to="/carica">
+            <Upload size={18} aria-hidden /> Carica
+          </Link>
+          <Link to="/preferiti">
+            <Bookmark size={18} aria-hidden /> Preferiti
+          </Link>
+          <Link to="/scatti">
+            <ImageIcon size={18} aria-hidden /> Scatti
+          </Link>
+        </nav>
       )}
     </section>
   );
@@ -63,21 +70,20 @@ function Banner() {
 export function HomePage() {
   const posts = usePosts();
   return (
-    <main className="container">
+    <main className="home">
       <Banner />
-      <Toolbar />
-      <QueryState
-        query={posts}
-        emptyText="Nessun post, per ora."
-      >
-        {(list) => (
-          <div className="grid">
-            {list.map((p) => (
-              <PostCard key={p.post_id} post={p} />
-            ))}
-          </div>
-        )}
-      </QueryState>
+      <div className="container">
+        <Toolbar />
+        <QueryState query={posts} emptyText="Nessun post, per ora.">
+          {(list) => (
+            <div className="grid">
+              {list.map((p) => (
+                <PostCard key={p.post_id} post={p} />
+              ))}
+            </div>
+          )}
+        </QueryState>
+      </div>
     </main>
   );
 }

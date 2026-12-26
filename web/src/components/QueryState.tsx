@@ -5,10 +5,16 @@ import { Button } from './ui';
 type Props<T> = {
   query: UseQueryResult<T>;
   emptyText: string;
+  loading?: ReactNode;
   children: (data: NonNullable<T>) => ReactNode;
 };
 
-export function QueryState<T>({ query, emptyText, children }: Props<T>) {
+export function QueryState<T>({
+  query,
+  emptyText,
+  loading,
+  children,
+}: Props<T>) {
   const { data, isError, isFetching, refetch } = query;
 
   if (data === undefined) {
@@ -21,8 +27,9 @@ export function QueryState<T>({ query, emptyText, children }: Props<T>) {
           </Button>
         </div>
       );
+    if (loading) return <>{loading}</>;
     return (
-      <div className="gl-grid" role="status" aria-label="Caricamento in corso">
+      <div className="grid" role="status" aria-label="Caricamento in corso">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="gl-skeleton" />
         ))}
