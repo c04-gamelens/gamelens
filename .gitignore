@@ -6,6 +6,7 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 !.vscode/tasks.json
+.nvim.lua
 
 # Segreti
 .env
