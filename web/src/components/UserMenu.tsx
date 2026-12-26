@@ -13,7 +13,6 @@ export function UserMenu({ nickname, onLogout }: Props) {
         {nickname} <Avatar name={nickname} />
       </summary>
       <div className="user-menu__panel">
-        <Link to="/piattaforme">Collega piattaforme esterne</Link>
         <Link to="/impostazioni">Impostazioni</Link>
         <button type="button" onClick={onLogout}>
           Logout
