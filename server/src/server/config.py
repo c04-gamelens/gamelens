@@ -70,7 +70,7 @@ class Settings:
 
     cors_origins: list[str] = [
         o.strip().rstrip("/")
-        for o in os.getenv("CORS_ORIGINS", "http://127.0.0.1:8000").split(",")
+        for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
         if o.strip()
     ]
 
