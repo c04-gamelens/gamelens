@@ -1,15 +1,16 @@
 import hashlib
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException
+from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .database import get_db
-from .models import Account, Sessione, Utente
+from .models import Account, Sessione, StatoAccount, TipoAccount, Utente
 from .schemas import UtenteOutput
 
-SESSION_COOKIE = "gamelens_session"
+SESSION_COOKIE = settings.session_cookie_name
 
 
 def hash_session_token(raw_token: str) -> str:
@@ -52,58 +53,23 @@ def require_session_id(
         HTTPException: 401 se il cookie di sessione manca.
     """
     if session_id is None:
-        raise HTTPException(status_code=401, detail="Non autenticato")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Non autenticato")
     return session_id
 
 
-def get_current_user(
-    session_id: Annotated[str, Depends(require_session_id)],
-    db: Annotated[Session, Depends(get_db)],
-) -> UtenteOutput:
-    """Restituisce l'utente della sessione corrente, leggendo dal database.
+def _get_active_session_account(
+    session_id: str,
+    db: Session,
+) -> tuple[Account, Utente | None]:
+    """Recupera account e profilo utente (se presente) per una sessione valida.
 
-    Pensata come dipendenza di FastAPI con `Depends(get_current_user)`.
-    Calcola l'hash del token ricevuto, cerca una sessione valida (non
-    revocata e non scaduta) e carica con una sola query i dati di
-    `account` e, se esiste, di `utente`.
-
-    Esiti:
-        - sessione mancante, scaduta o revocata -> 401
-        - account non trovato                   -> 404
-        - `stato_account == 'SOSPESO'`          -> 403
-        - `ATTIVO` e `SHADOW_BAN`               -> utente restituito
-
-    Se l'account non ha una riga in `utente` (per esempio un amministratore),
-    il nickname diventa la parte dell'email prima della `@` e lo stato
-    `ATTIVO`.
-
-    Args:
-        session_id: Token di sessione letto dal cookie, fornito da
-            `require_session_id`. Nel database viene confrontato in forma
-            di hash.
-        db: Sessione del database, fornita da `get_db`.
-
-    Returns:
-        Un `UtenteOutput` con id, email, nickname, biografia, avatar e
-        stato dell'account.
-
-    Raises:
-        HTTPException: 401 se la sessione non è valida; 404 se l'account
-            non esiste; 403 se l'utente è sospeso.
+    Controlla che la sessione esista tramite `token_hash`, non sia revocata
+    (`revoked_at IS NULL`) e non sia scaduta (`expires_at > func.now()`).
     """
     token_hash = hash_session_token(session_id)
     stmt = (
-        select(
-            Account.id,
-            Account.email,
-            Account.tipo,
-            Utente.nickname,
-            Utente.biografia,
-            Utente.avatar,
-            Utente.stato_account,
-        )
-        .select_from(Sessione)
-        .outerjoin(Account, Account.id == Sessione.account_id)
+        select(Account, Utente)
+        .join(Sessione, Sessione.account_id == Account.id)
         .outerjoin(Utente, Utente.account_id == Account.id)
         .where(
             Sessione.token_hash == token_hash,
@@ -112,25 +78,142 @@ def get_current_user(
         )
     )
 
-    row = db.execute(stmt).mappings().first()
-
+    row = db.execute(stmt).first()
     if row is None:
-        raise HTTPException(status_code=401, detail="Sessione non valida o scaduta")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sessione non valida o scaduta",
+        )
 
-    if row["id"] is None:
-        raise HTTPException(status_code=404, detail="Account non trovato")
+    account, utente = row
+    return account, utente
 
-    if row["tipo"] == "UTENTE" and row["stato_account"] == "SOSPESO":
-        raise HTTPException(status_code=403, detail="Account sospeso o bannato")
 
-    nickname = row["nickname"] if row["nickname"] is not None else row["email"].split("@")[0]
-    stato_account = row["stato_account"] if row["stato_account"] is not None else "ATTIVO"
+def get_current_account(
+    session_id: Annotated[str, Depends(require_session_id)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Account:
+    """Restituisce l'`Account` autenticato della sessione corrente.
+
+            Pensata come dipendenza di FastAPI per i controlli di ruolo o le
+            operazioni trasversali tra `UTENTE` e `AMMINISTRATORE`.
+
+            Esiti:
+    - sessione mancante, scaduta o revocata -> 401
+    - account sospeso (`UTENTE` + `SOSPESO`) -> 403
+    - altrimenti -> `Account` restituito
+
+            Args:
+                session_id: Token di sessione letto dal cookie, fornito da
+                    `require_session_id`.
+                db: Sessione del database, fornita da `get_db`.
+
+            Returns:
+                L'istanza `Account` collegata alla sessione attiva.
+
+            Raises:
+                HTTPException: 401 se la sessione non è valida; 403 se l'account
+                    utente è sospeso.
+    """
+    account, utente = _get_active_session_account(session_id, db)
+
+    # stato di blocco applicato solo ai profili utente
+    if (
+        account.tipo == TipoAccount.UTENTE
+        and utente is not None
+        and utente.stato_account == StatoAccount.SOSPESO
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account sospeso o bannato",
+        )
+
+    return account
+
+
+def require_admin(
+    account: Annotated[Account, Depends(get_current_account)],
+) -> Account:
+    """Verifica che la sessione corrente appartenga a un amministratore.
+
+    Da usare con `Depends(require_admin)` sugli endpoint riservati alla
+    moderazione o alla gestione di sistema.
+
+    Args:
+        account: Account già autenticato, fornito da `get_current_account`.
+
+    Returns:
+        L'istanza `Account` con `tipo == TipoAccount.AMMINISTRATORE`.
+
+    Raises:
+        HTTPException: 403 se l'account non è un amministratore.
+    """
+    if account.tipo != TipoAccount.AMMINISTRATORE:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Accesso riservato agli amministratori",
+        )
+    return account
+
+
+def get_current_user(
+    session_id: Annotated[str, Depends(require_session_id)],
+    db: Annotated[Session, Depends(get_db)],
+) -> UtenteOutput:
+    """Restituisce l'utente della sessione corrente, leggendo dal database.
+
+            Pensata come dipendenza di FastAPI con `Depends(get_current_user)`.
+            Calcola l'hash del token ricevuto, cerca una sessione valida (non
+            revocata e non scaduta) e carica con una sola query i dati di
+            `account` e, se esiste, di `utente`.
+
+            Esiti:
+    - sessione mancante, scaduta o revocata -> 401
+    - `stato_account == 'SOSPESO'`          -> 403
+    - `ATTIVO` e `SHADOW_BAN`               -> utente restituito
+
+            Se l'account non ha una riga in `utente` (per esempio un amministratore),
+            il nickname diventa la parte dell'email prima della `@` e lo stato
+            `ATTIVO`.
+
+            Args:
+                session_id: Token di sessione letto dal cookie, fornito da
+                    `require_session_id`. Nel database viene confrontato in forma
+                    di hash.
+                db: Sessione del database, fornita da `get_db`.
+
+            Returns:
+                Un `UtenteOutput` con id, email, nickname, biografia, avatar e
+                stato dell'account.
+
+            Raises:
+                HTTPException: 401 se la sessione non è valida; 403 se l'utente è
+                    sospeso.
+    """
+    account, utente = _get_active_session_account(session_id, db)
+
+    # stato di blocco applicato solo ai profili utente
+    if (
+        account.tipo == TipoAccount.UTENTE
+        and utente is not None
+        and utente.stato_account == StatoAccount.SOSPESO
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account sospeso o bannato",
+        )
+
+    # fallback per account senza riga in utente (es. amministratore)
+    nickname = utente.nickname if utente is not None else account.email.split("@")[0]
+    biografia = utente.biografia if utente is not None else None
+    avatar = utente.avatar if utente is not None else None
+    stato_account = utente.stato_account if utente is not None else StatoAccount.ATTIVO
 
     return UtenteOutput(
-        account_id=row["id"],
-        email=row["email"],
+        account_id=account.id,
+        email=account.email,
         nickname=nickname,
-        biografia=row["biografia"],
-        avatar=row["avatar"],
+        biografia=biografia,
+        avatar=avatar,
         stato_account=stato_account,
     )
