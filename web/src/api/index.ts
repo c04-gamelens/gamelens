@@ -11,3 +11,9 @@ export const usePosts = () =>
   useQuery({ queryKey: ['posts'], queryFn: api.getPosts });
 export const useStats = (scope: StatsScope) =>
   useQuery({ queryKey: ['stats', scope], queryFn: () => api.getStats(scope) });
+export const usePost = (id: number) =>
+  useQuery({
+    queryKey: ['post', id],
+    queryFn: () => api.getPost(id),
+    enabled: Number.isInteger(id),
+  });

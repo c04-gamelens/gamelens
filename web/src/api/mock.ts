@@ -1,4 +1,5 @@
-import type { Api, Post, Stats, StatsScope, User } from './types';
+import { ApiError } from './http';
+import type { Api, Post, PostDetail, Stats, StatsScope, User } from './types';
 
 export const fakeUser: User = {
   account_id: 1,
@@ -20,6 +21,16 @@ const posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
   descrizione: `Post di prova ${i + 1}`,
   data_pubblicazione: '2026-12-01T10:00:00Z',
 }));
+const details: PostDetail[] = posts.map((p) => ({
+  post_id: p.post_id,
+  titolo: `Post di prova ${p.post_id}`,
+  descrizione:
+    p.post_id % 3 === 0 ? null : 'Descrizione di esempio dello scatto.',
+  data_pubblicazione: p.data_pubblicazione,
+  cloudinary_url: null,
+  autore: { account_id: p.utente_id, nickname: 'Utente_105' },
+  videogioco: { videogioco_id: p.videogioco_id, nome: 'Gioco di esempio' },
+}));
 const stats: Record<StatsScope, Stats> = {
   global: { games: 126, shots: 769, badges: 420 },
   me: { games: 32, shots: 123, badges: 43 },
@@ -33,6 +44,12 @@ async function respond<T>(data: T, empty: T): Promise<T> {
 }
 
 export const mockApi: Api = {
+  getPost: async (id) => {
+    await respond(null, null); // stessi ritardi ed errori simulati degli altri dati
+    const post = details.find((p) => p.post_id === id);
+    if (!post) throw new ApiError(404);
+    return post;
+  },
   getMe: () => respond<User | null>(loggedIn ? fakeUser : null, null),
   logout: async () => {
     loggedIn = false;
