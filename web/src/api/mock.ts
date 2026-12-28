@@ -1,3 +1,4 @@
+import { giocoDemo } from '../demo';
 import { ApiError } from './http';
 import type { Api, Post, PostDetail, Stats, StatsScope, User } from './types';
 
@@ -21,16 +22,25 @@ const posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
   descrizione: `Post di prova ${i + 1}`,
   data_pubblicazione: '2026-12-01T10:00:00Z',
 }));
-const details: PostDetail[] = posts.map((p) => ({
-  post_id: p.post_id,
-  titolo: `Post di prova ${p.post_id}`,
-  descrizione:
-    p.post_id % 3 === 0 ? null : 'Descrizione di esempio dello scatto.',
-  data_pubblicazione: p.data_pubblicazione,
-  cloudinary_url: null,
-  autore: { account_id: p.utente_id, nickname: 'Utente_105' },
-  videogioco: { videogioco_id: p.videogioco_id, nome: 'Gioco di esempio' },
-}));
+
+// Stessi titolo, gioco e immagine della card, così il dettaglio corrisponde
+const details: PostDetail[] = posts.map((p) => {
+  const demo = giocoDemo(p.post_id);
+  const senzaExtra = p.post_id % 3 === 0;
+  return {
+    post_id: p.post_id,
+    titolo: p.descrizione ?? `Post ${p.post_id}`,
+    descrizione: senzaExtra ? null : 'Descrizione di esempio dello scatto.',
+    data_pubblicazione: p.data_pubblicazione,
+    cloudinary_url: demo?.src ?? null,
+    autore: { account_id: p.utente_id, nickname: 'Utente_105' },
+    videogioco: {
+      videogioco_id: p.videogioco_id,
+      nome: demo?.nome ?? 'Gioco di esempio',
+    },
+  };
+});
+
 const stats: Record<StatsScope, Stats> = {
   global: { games: 126, shots: 769, badges: 420 },
   me: { games: 32, shots: 123, badges: 43 },

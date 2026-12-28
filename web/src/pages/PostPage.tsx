@@ -1,14 +1,21 @@
-import { Maximize, X } from 'lucide-react';
-import { useRef, type CSSProperties } from 'react';
+import {
+  Bookmark,
+  Download,
+  Maximize,
+  Share2,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
-import { usePost, type PostDetail } from '../api';
-import { ApiError } from '../api/http';
+import { isNotFound, usePost, type PostDetail } from '../api';
 import { Avatar } from '../components/Avatar';
+import './PostPage.css';
 
 function Capture({ post }: { post: PostDetail }) {
   return (
     <div
-      className="post__capture"
+      className="pd-capture"
       style={{ '--hue': (post.post_id * 47) % 360 } as CSSProperties}
     >
       {post.cloudinary_url && (
@@ -18,93 +25,108 @@ function Capture({ post }: { post: PostDetail }) {
   );
 }
 
-export function PostPage() {
-  const { id } = useParams();
-  const postId = Number(id);
-  const query = usePost(postId);
+function Dettaglio({ post }: { post: PostDetail }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [copiato, setCopiato] = useState(false);
 
-  const notFound =
-    !Number.isInteger(postId) ||
-    (query.error instanceof ApiError && query.error.status === 404);
+  const condividi = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setCopiato(true);
+    } catch {
+      /* appunti non disponibili */
+    }
+  };
 
-  if (notFound) {
-    return (
-      <main className="container">
-        <p className="gl-state" role="alert">
-          Post non trovato. <Link to="/">Torna alla home</Link>
-        </p>
-      </main>
-    );
-  }
-  if (query.isPending) {
-    return (
-      <main className="container">
-        <p className="gl-state" role="status">
-          Caricamento…
-        </p>
-      </main>
-    );
-  }
-  if (query.isError) {
-    return (
-      <main className="container">
-        <div className="gl-state" role="alert">
-          <p>Impossibile caricare il post.</p>
-          <button
-            type="button"
-            className="gl-btn gl-btn--outline"
-            onClick={() => query.refetch()}
-          >
-            Riprova
-          </button>
-        </div>
-      </main>
-    );
-  }
-
-  const post = query.data;
   return (
     <main className="container">
-      <article className="post">
-        <div className="post__media">
+      <article className="pd">
+        <div className="pd-media">
           <Capture post={post} />
-          <button
-            type="button"
-            className="icon-btn post__expand"
-            aria-label="Schermo intero"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <Maximize size={26} />
-          </button>
+          <div className="pd-tools">
+            {post.cloudinary_url && (
+              <a
+                href={post.cloudinary_url}
+                download
+                aria-label="Scarica cattura"
+              >
+                <Download size={30} />
+              </a>
+            )}
+            <button
+              type="button"
+              aria-label="Schermo intero"
+              onClick={() => dialog.current?.showModal()}
+            >
+              <Maximize size={28} />
+            </button>
+          </div>
         </div>
-        <div className="post__info">
-          <Link
-            className="post__author"
-            to={`/utenti/${post.autore.account_id}`}
-          >
-            <Avatar name={post.autore.nickname} /> {post.autore.nickname}
-          </Link>
+
+        <div className="pd-info">
+          <header className="pd-head">
+            <Link
+              className="pd-author"
+              to={`/utenti/${post.autore.account_id}`}
+            >
+              <Avatar name={post.autore.nickname} />
+              <span>
+                <strong>{post.autore.nickname}</strong>
+                <span className="pd-game">{post.videogioco.nome}</span>
+              </span>
+            </Link>
+            <div className="pd-actions">
+              <button
+                type="button"
+                disabled
+                title="In arrivo"
+                aria-label="Salva"
+              >
+                <Bookmark fill="currentColor" />
+              </button>
+              <button type="button" aria-label="Copia link" onClick={condividi}>
+                <Share2 />
+              </button>
+            </div>
+          </header>
+          <p className="pd-copied" role="status">
+            {copiato && 'Link copiato'}
+          </p>
+
           <h1>{post.titolo}</h1>
-          <p className="post__game">{post.videogioco.nome}</p>
-          {post.descrizione && <p className="post__desc">{post.descrizione}</p>}
-          <time className="post__date" dateTime={post.data_pubblicazione}>
-            {new Date(post.data_pubblicazione).toLocaleDateString('it-IT')}
-          </time>
+          {post.descrizione && <p className="pd-desc">{post.descrizione}</p>}
+
+          <footer className="pd-foot">
+            <time dateTime={post.data_pubblicazione}>
+              {new Date(post.data_pubblicazione).toLocaleDateString('it-IT', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              })}
+            </time>
+            <button
+              type="button"
+              className="pd-report"
+              disabled
+              title="In arrivo"
+            >
+              <TriangleAlert size={16} /> Segnala
+            </button>
+          </footer>
         </div>
       </article>
 
       <dialog
         ref={dialog}
-        className="fullscreen"
+        className="pd-full"
         aria-label="Cattura a schermo intero"
         onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
+          // chiude cliccando fuori dall’immagine
+          if (!(e.target instanceof HTMLImageElement)) dialog.current?.close();
         }}
       >
         <button
           type="button"
-          className="icon-btn fullscreen__close"
           aria-label="Chiudi"
           onClick={() => dialog.current?.close()}
         >
@@ -114,4 +136,48 @@ export function PostPage() {
       </dialog>
     </main>
   );
+}
+
+function Stato({
+  children,
+  role = 'alert',
+}: {
+  children: React.ReactNode;
+  role?: string;
+}) {
+  return (
+    <main className="container">
+      <div className="gl-state" role={role}>
+        {children}
+      </div>
+    </main>
+  );
+}
+
+export function PostPage() {
+  const postId = Number(useParams().id);
+  const query = usePost(postId);
+
+  if (!Number.isInteger(postId) || isNotFound(query.error))
+    return (
+      <Stato>
+        <p>Post non trovato.</p>
+        <Link to="/">Torna alla home</Link>
+      </Stato>
+    );
+  if (query.isPending) return <Stato role="status">Caricamento…</Stato>;
+  if (query.isError)
+    return (
+      <Stato>
+        <p>Impossibile caricare il post.</p>
+        <button
+          type="button"
+          className="gl-btn gl-btn--outline"
+          onClick={() => query.refetch()}
+        >
+          Riprova
+        </button>
+      </Stato>
+    );
+  return <Dettaglio key={query.data.post_id} post={query.data} />;
 }
