@@ -1,0 +1,41 @@
+.navbar__actions .login-trigger {
+  text-transform: none;
+}
+
+.login-modal {
+  width: min(92vw, 32rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+.login-modal::backdrop {
+  background: #000a;
+  backdrop-filter: blur(4px);
+}
+.login-modal .auth__card {
+  position: relative;
+  width: 100%;
+  padding: 3rem 4rem 4rem;
+  gap: 2.5rem;
+  background: var(--color-bg);
+}
+.login-modal .gl-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.login-modal__g {
+  font-size: 1.4rem;
+}
+.login-modal__close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+}
+
+@media (max-width: 500px) {
+  .login-modal .auth__card {
+    padding: 3rem 1.25rem 2rem;
+  }
+}

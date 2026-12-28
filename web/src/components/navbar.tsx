@@ -1,14 +1,13 @@
 import { Download, Search, Upload } from 'lucide-react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../auth';
+import { LoginModal } from './LoginModal';
 import { TextField } from './ui';
 import { UserMenu } from './UserMenu';
 import logoImg from '../assets/logo.png';
 
 export function Navbar() {
   const { user, logout } = useAuth();
-  const { pathname } = useLocation();
-  const onAuthPage = pathname === '/accedi';
 
   return (
     <header className="navbar">
@@ -39,15 +38,7 @@ export function Navbar() {
         {user ? (
           <UserMenu nickname={user.nickname} onLogout={logout} />
         ) : (
-          !onAuthPage && (
-            <Link
-              className="btn btn--ghost"
-              style={{ textTransform: 'none' }}
-              to="/accedi"
-            >
-              <strong aria-hidden>G</strong> Continua con Google
-            </Link>
-          )
+          <LoginModal />
         )}
       </div>
     </header>
