@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import { DevAuthSwitch } from './auth';
 import { Footer } from './components/footer';
 import { Navbar } from './components/navbar';
@@ -11,8 +11,9 @@ export default function App() {
       <Navbar />
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/accedi" element={<AuthPage mode="accedi" />} />
-        <Route path="/registrati" element={<AuthPage mode="registrati" />} />
+        <Route path="/accedi" element={<AuthPage />} />
+        <Route path="/registrati" element={<Navigate to="/accedi" replace />} />
+        <Route path="/post/:id" element={<Navigate to="/" replace />} />
         <Route
           path="*"
           element={

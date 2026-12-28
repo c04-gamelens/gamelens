@@ -8,7 +8,7 @@ import logoImg from '../assets/logo.png';
 export function Navbar() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
-  const onAuthPage = pathname === '/accedi' || pathname === '/registrati';
+  const onAuthPage = pathname === '/accedi';
 
   return (
     <header className="navbar">
@@ -40,14 +40,13 @@ export function Navbar() {
           <UserMenu nickname={user.nickname} onLogout={logout} />
         ) : (
           !onAuthPage && (
-            <>
-              <Link className="link-upper" to="/accedi">
-                Accedi
-              </Link>
-              <Link className="btn btn--ghost" to="/registrati">
-                Registrati
-              </Link>
-            </>
+            <Link
+              className="btn btn--ghost"
+              style={{ textTransform: 'none' }}
+              to="/accedi"
+            >
+              <strong aria-hidden>G</strong> Continua con Google
+            </Link>
           )
         )}
       </div>
