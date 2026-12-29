@@ -107,7 +107,6 @@ class FormatoImmagine(enum.StrEnum):
     """
 
     PNG = "PNG"
-    PNG = "PNG"
     JPG = "JPG"
     WEBP = "WEBP"
 
