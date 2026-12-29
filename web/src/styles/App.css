@@ -763,3 +763,26 @@ a {
     grid-template-columns: 1fr;
   }
 }
+.post-open {
+  position: relative;
+  margin-bottom: var(--space-4);
+  scroll-margin-top: var(--space-2);
+}
+.post-open__close {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 2;
+  color: #fff;
+}
+@keyframes post-open {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-open {
+    animation: post-open 0.25s ease-out;
+  }
+}
