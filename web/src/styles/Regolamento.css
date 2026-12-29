@@ -1,0 +1,115 @@
+.rules {
+  width: min(42rem, 92vw);
+  max-height: 85vh;
+  padding: 0;
+  overflow-y: auto;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+}
+.rules::backdrop {
+  background: #000b;
+  backdrop-filter: blur(4px);
+}
+html:has(.rules[open]) {
+  overflow: hidden;
+}
+.rules__body {
+  padding: 0 var(--space-3) var(--space-3);
+}
+.rules__head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-2);
+  background: var(--color-bg);
+}
+.rules__head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+/* I 4 punti principali, grandi */
+.rules__points {
+  list-style: none;
+  counter-reset: punto;
+  margin: 0;
+  padding: 0;
+}
+.rules__points li {
+  counter-increment: punto;
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid #fff2;
+}
+.rules__points li::before {
+  content: counter(punto);
+  grid-row: span 2;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--color-badges);
+}
+.rules__points strong {
+  font-size: 1.3rem;
+}
+.rules__points span {
+  color: var(--color-muted);
+}
+
+/* Regolamento, piccolo e compatto */
+.rules__text {
+  margin-top: var(--space-3);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.rules__text h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 1rem;
+  color: var(--color-text);
+}
+.rules__text h4 {
+  margin: var(--space-2) 0 0.2rem;
+  color: var(--color-text);
+}
+.rules__text p {
+  margin: 0 0 0.3rem;
+}
+
+.rules__disclaimer {
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  text-align: center;
+  font-size: 0.8rem;
+  background: var(--color-field);
+  border-radius: var(--radius-m);
+}
+.rules__disclaimer h3,
+.rules__disclaimer p {
+  margin: 0;
+}
+
+/* Il pulsante nel footer resta identico agli altri link */
+.ft-nav .ft-rules {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  font: inherit;
+  color: var(--color-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.ft-nav .ft-rules:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
