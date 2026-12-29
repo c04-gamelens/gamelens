@@ -4,6 +4,8 @@ import { Footer } from './components/footer';
 import { Navbar } from './components/navbar';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
+import { ModificaProfiloPage } from './pages/ModificaProfiloPage';
+import { ProfiloPage } from './pages/ProfiloPage';
 
 export default function App() {
   return (
@@ -13,6 +15,8 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/accedi" element={<AuthPage mode="accedi" />} />
         <Route path="/registrati" element={<AuthPage mode="registrati" />} />
+        <Route path="/utenti/:id" element={<ProfiloPage />} />
+        <Route path="/utenti/:id/modifica" element={<ModificaProfiloPage />} />
         <Route
           path="*"
           element={
