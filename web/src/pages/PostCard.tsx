@@ -1,17 +1,20 @@
 import type { CSSProperties } from 'react';
+import { Link } from 'react-router';
 import { USE_MOCK, type Post } from '../api';
 import { giocoDemo } from '../demo';
 
-export function PostCard({ post }: { post: Post }) {
+type Props = { post: Post; to?: string };
+
+export function PostCard({ post, to }: Props) {
   const title = post.descrizione ?? `Post ${post.post_id}`;
   const demo = USE_MOCK ? giocoDemo(post.post_id) : null;
-  return (
-    <article
-      className="card"
-      style={{ '--hue': (post.post_id * 47) % 360 } as CSSProperties}
-      tabIndex={0}
-      aria-label={demo ? `${title}, ${demo.nome}` : title}
-    >
+  const props = {
+    className: 'card',
+    style: { '--hue': (post.post_id * 47) % 360 } as CSSProperties,
+    'aria-label': demo ? `${title}, ${demo.nome}` : title,
+  };
+  const content = (
+    <>
       {demo && (
         <img
           src={demo.src}
@@ -24,6 +27,16 @@ export function PostCard({ post }: { post: Post }) {
         <strong>{title}</strong>
         {demo && <span>{demo.nome}</span>}
       </div>
+    </>
+  );
+
+  return to ? (
+    <Link {...props} to={to}>
+      {content}
+    </Link>
+  ) : (
+    <article {...props} tabIndex={0}>
+      {content}
     </article>
   );
 }

@@ -37,7 +37,7 @@ export function Navbar() {
           Scarica Client <Download size={14} aria-hidden />
         </a>
         {user ? (
-          <UserMenu nickname={user.nickname} onLogout={logout} />
+          <UserMenu user={user} onLogout={logout} />
         ) : (
           !onAuthPage && (
             <>
