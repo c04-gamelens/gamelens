@@ -14,23 +14,38 @@ export const setMockLogin = (value: boolean) => {
   loggedIn = value;
 };
 
-const posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
+// Nello stesso ordine delle card in home: post 1, post 2, post 3...
+const descrizioni = [
+  'Un Senzaluce attraversa l’Interregno per ricomporre l’Anello Ancestrale, tra castelli in rovina, boss imponenti e un vasto mondo aperto.',
+  'Geralt di Rivia, cacciatore di mostri, cerca Ciri in un mondo devastato dalla guerra.',
+  'Nell’America del 1899, Arthur Morgan e la banda di Van der Linde sono in fuga mentre l’epoca dei fuorilegge volge al termine.',
+  'V cerca di sopravvivere a Night City, una metropoli dominata da corporazioni, bande e impianti cibernetici.',
+  'Kratos e suo figlio Atreus viaggiano nei regni della mitologia norrena per spargere le ceneri di Faye.',
+  'Nel Giappone dell’era Sengoku, uno shinobi lotta per salvare il suo giovane signore.',
+  'Un piccolo cavaliere esplora le profondità di Nidosacro, un antico regno di insetti ormai in rovina.',
+  'Zagreus, figlio di Ade, tenta di fuggire dagli Inferi.',
+  'Aloy, una cacciatrice, scopre il passato di un mondo in cui la natura è popolata da enormi macchine.',
+  'Alla fine dell’Ottocento, un nuovo studente frequenta Hogwarts e scopre un antico segreto che minaccia il mondo magico.',
+  'Si lascia la città per far rinascere la fattoria del nonno, tra coltivazioni, animali e nuove amicizie.',
+  'Chell torna nei laboratori Aperture e affronta GLaDOS risolvendo enigmi con la pistola portale.',
+];
+
+const posts: Post[] = descrizioni.map((_, i) => ({
   post_id: i + 1,
   utente_id: 1,
-  videogioco_id: 1,
+  videogioco_id: i + 1,
   cattura_id: i + 1,
-  descrizione: `Post di prova ${i + 1}`,
+  descrizione: giocoDemo(i + 1)?.nome ?? `Post ${i + 1}`,
   data_pubblicazione: '2026-12-01T10:00:00Z',
 }));
 
 // Stessi titolo, gioco e immagine della card, così il dettaglio corrisponde
-const details: PostDetail[] = posts.map((p) => {
+const details: PostDetail[] = posts.map((p, i) => {
   const demo = giocoDemo(p.post_id);
-  const senzaExtra = p.post_id % 3 === 0;
   return {
     post_id: p.post_id,
-    titolo: p.descrizione ?? `Post ${p.post_id}`,
-    descrizione: senzaExtra ? null : 'Descrizione di esempio dello scatto.',
+    titolo: demo?.nome ?? `Post ${p.post_id}`,
+    descrizione: descrizioni[i],
     data_pubblicazione: p.data_pubblicazione,
     cloudinary_url: demo?.src ?? null,
     autore: { account_id: p.utente_id, nickname: 'Utente_105' },

@@ -48,7 +48,14 @@ function Detail({ post }: { post: PostDetail }) {
                 <Link className="post__author" to={profile}>
                   {post.autore.nickname}
                 </Link>
-                <p className="post__game">{post.videogioco.nome}</p>
+                <p className="post__game">
+                  <Link
+                    to={`/videogiochi/${post.videogioco.videogioco_id}`}
+                    style={{ textDecoration: 'none' }}
+                  >
+                    {post.videogioco.nome}
+                  </Link>
+                </p>
               </div>
             </div>
             <div className="post__actions">
