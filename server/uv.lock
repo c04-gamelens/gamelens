@@ -174,6 +174,9 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/51/62/001aef73fcd3c49e8977f973f1704e1a0266155ffcba8870e0a247133614/cloudinary-1.49.0.tar.gz", hash = "sha256:8474cd038db971baa70ca45e7414f4c3b72037101833572d599c1cb8e821a63d", size = 242526, upload-time = "2026-12-21T12:24:02.105Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/75/59/96cf96a64425296b738ba5b0517bc484665231dd54f248fcd43c9a4a7863/cloudinary-1.49.0-py3-none-any.whl", hash = "sha256:7136a4b3586fcb9bf2565b307eb86b29f66ef6111c7a7b8c9450bbfafce15974", size = 200150, upload-time = "2026-12-21T12:24:00.98Z" },
+]
+
+[[package]]
 name = "cryptography"
 version = "51.0.1"
 source = { registry = "https://pypi.org/simple" }
