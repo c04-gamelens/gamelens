@@ -1,15 +1,57 @@
-import { X } from 'lucide-react';
+import {
+  Award,
+  Camera,
+  EyeOff,
+  ShieldAlert,
+  Trophy,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useId, useRef, type ReactNode } from 'react';
 import '../styles/Regolamento.css';
 
-const punti = [
-  [
-    'Rispetto reciproco',
-    'Evita comportamenti scorretti e incoraggia la community.',
-  ],
-  ['Solo in-game photography', 'Condividi solo scatti artistici di gioco.'],
-  ['Contenuti appropriati', 'Non caricare materiale offensivo o spam.'],
-  ['Interazione sana', 'Usa i badge per valorizzare il merito artistico.'],
+interface LineaGuida {
+  achievement: string;
+  titolo: string;
+  descrizione: string;
+  Icona: LucideIcon;
+}
+
+const regolePrincipali: string[] = [
+  'Sii gentile e rispetta la community',
+  'Niente spoiler e tagga il gioco giusto',
+  'Premia i bei scatti con i badge',
+];
+
+const lineeGuida: LineaGuida[] = [
+  {
+    achievement: 'CLEAN FRAME',
+    titolo: 'Scatta capolavori, non il menu di pausa',
+    descrizione:
+      'Se puoi, nascondi HUD, barre e notifiche e resta entro PNG, JPEG o WEBP (max 20 MB), taggando il gioco giusto.',
+    Icona: Camera,
+  },
+  {
+    achievement: 'ZERO SPOILER',
+    titolo: 'Rispetta la prima run altrui',
+    descrizione:
+      'Niente colpi di scena o boss segreti spiattellati senza avviso appena esce un gioco: salva la sorpresa a chi è ancora in game.',
+    Icona: EyeOff,
+  },
+  {
+    achievement: 'CRITICO D’ARTE',
+    titolo: 'Usa i badge, non il veleno',
+    descrizione:
+      'Premia composizioni e luci con i badge tematici. Se uno scatto non ti fa impazzire, scorri oltre: lo Spazio Comune è grande.',
+    Icona: Award,
+  },
+  {
+    achievement: 'NO BOSS TOSSICO',
+    titolo: 'Zero tossicità e niente furti',
+    descrizione:
+      'Niente insulti, contenuti offensivi o scatti spacciati per tuoi. Qui si condivide la passione, non si fa a gara a chi spara più forte.',
+    Icona: ShieldAlert,
+  },
 ];
 
 const sezioni = [
@@ -85,15 +127,45 @@ export function RegolamentoButton({
               aria-label="Chiudi"
               onClick={() => dialog.current?.close()}
             >
-              <X size={26} />
+              <X size={28} />
             </button>
           </header>
 
+          {/* Scritta iniziale grande in giallo stile LED */}
+          <p className="rules__led-title">
+            PRESS START · SCATTA CON STILE · ZERO TOSSICITÀ
+          </p>
+
+          {/* Le 3 regole principali al centro in giallo, con numero 1, 2, 3 al lato */}
+          <ol className="rules__core" aria-label="Tre regole principali">
+            {regolePrincipali.map((regola, index) => (
+              <li key={regola} className="rules__core-row">
+                <span className="rules__core-num">{index + 1}</span>
+                <span className="rules__core-text">{regola}</span>
+              </li>
+            ))}
+          </ol>
+
+          {/* Altre regole con icone grandi senza riquadro e achievement sempre da capo */}
           <ol className="rules__points">
-            {punti.map(([titolo, testo]) => (
-              <li key={titolo}>
-                <strong>{titolo}</strong>
-                <span>{testo}</span>
+            {lineeGuida.map(({ achievement, titolo, descrizione, Icona }) => (
+              <li key={titolo} className="achievement-item">
+                <Icona
+                  className="achievement-item__icon"
+                  size={62}
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+                <div className="achievement-item__body">
+                  <strong>{titolo}</strong>
+                  <div className="achievement-item__badge-row">
+                    <span className="neon-badge">
+                      <Trophy size={15} aria-hidden />
+                      <span>Achievement · {achievement}</span>
+                    </span>
+                  </div>
+                  <p>{descrizione}</p>
+                </div>
               </li>
             ))}
           </ol>
