@@ -5,9 +5,11 @@ main {
 footer.ft {
   margin-top: 5rem;
 }
+
 * {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -658,5 +660,484 @@ a {
   }
   .ft-main {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Profilo */
+.avatar {
+  position: relative;
+  overflow: hidden;
+}
+.avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profilo {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 13rem;
+  padding: var(--space-4)
+    max(var(--space-3), (100% - var(--page-width)) / 2 + var(--space-3));
+  margin-bottom: var(--space-4);
+  background: #0b0f18;
+  box-shadow: 0 8px 20px #0008;
+}
+
+.profilo::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(22, 27, 45, 0.85) 0%,
+      rgba(35, 30, 62, 0.55) 50%,
+      rgba(15, 20, 35, 0.85) 100%
+    ),
+    var(--banner-img) center / cover;
+  filter: blur(4px);
+  z-index: 0;
+}
+
+.profilo > * {
+  position: relative;
+  z-index: 1;
+}
+
+.profilo__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.78rem;
+  color: var(--color-text);
+}
+
+.profilo > .avatar {
+  width: 7rem;
+  font-size: 3rem;
+}
+.profilo__info {
+  flex: 1;
+  min-width: min(16rem, 100%);
+  overflow-wrap: anywhere;
+}
+.profilo__info h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  line-height: 1.2;
+}
+.profilo__info p {
+  max-width: 60ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  white-space: pre-line;
+}
+.profilo-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 32rem;
+  margin-bottom: var(--space-4);
+}
+.profilo-form__image,
+.profilo-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.profilo-form__image .avatar {
+  width: 4rem;
+  font-size: 1.6rem;
+}
+.profilo-form textarea {
+  resize: vertical;
+}
+
+.profilo__modifica {
+  align-self: flex-end;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  background: rgba(160, 170, 190, 0.28);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.profilo__modifica:hover {
+  background: rgba(160, 170, 190, 0.45);
+  border-color: var(--color-text);
+}
+.pagina-modifica .profilo-form {
+  margin-inline: auto;
+}
+.pagina-modifica h1 {
+  text-align: center;
+}
+.post-item {
+  position: relative;
+}
+.post-item > .card {
+  display: block;
+}
+.post-item__azioni {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: flex;
+  gap: var(--space-1);
+}
+.post-item__azioni > * {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #000b;
+  color: #fff;
+  cursor: pointer;
+}
+.popup {
+  width: min(24rem, calc(100% - 2rem));
+  padding: var(--space-3);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  text-align: center;
+}
+.popup::backdrop {
+  background: #000a;
+}
+.popup h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.popup__actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.popup__actions .gl-btn {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.15s;
+}
+
+/* Hover su "Annulla" (outline) */
+.popup__actions .gl-btn--outline:hover:not(:disabled) {
+  background: var(--color-border);
+  border-color: var(--color-text);
+}
+
+/* Hover su "Elimina" (primary) */
+.popup__actions .gl-btn--primary:hover:not(:disabled) {
+  background: var(--color-shots);
+  border-color: var(--color-shots);
+  color: var(--color-text);
+}
+
+/* Pagina Modifica Profilo (compatta e adattiva) */
+.mp-page {
+  position: relative;
+  overflow: hidden;
+  min-height: calc(100svh - 4.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(0.75rem, 2vh, 1.5rem) 0;
+  background:
+    radial-gradient(
+      circle at 12% 20%,
+      color-mix(in srgb, var(--color-games) 14%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 88% 75%,
+      color-mix(in srgb, var(--color-shots) 12%, transparent),
+      transparent 42%
+    );
+}
+
+.mp-page__content {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+  padding-bottom: 0;
+}
+
+.mp-page h1 {
+  margin: 0 0 clamp(0.75rem, 2vh, 1.25rem);
+  text-align: center;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+}
+
+/* Icone decorative di sfondo */
+.mp-bg-icons {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mp-bg-icon {
+  position: absolute;
+  color: var(--color-muted);
+  opacity: 0.14;
+}
+
+.mp-bg-icon--1 {
+  top: 14%;
+  left: 5%;
+  transform: rotate(-12deg);
+}
+.mp-bg-icon--2 {
+  top: 18%;
+  right: 6%;
+  transform: rotate(10deg);
+}
+.mp-bg-icon--3 {
+  bottom: 22%;
+  left: 4%;
+  transform: rotate(-8deg);
+}
+.mp-bg-icon--4 {
+  bottom: 8%;
+  left: 12%;
+  transform: rotate(-6deg);
+}
+.mp-bg-icon--5 {
+  top: 10%;
+  right: 16%;
+}
+.mp-bg-icon--6 {
+  bottom: 14%;
+  right: 8%;
+  transform: rotate(14deg);
+}
+
+/* Card centrale */
+.mp-card {
+  width: min(100%, 48rem);
+  margin: 0 auto;
+  background: var(--color-bg);
+  border: 1px solid color-mix(in srgb, var(--color-border) 35%, transparent);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.mp-card__accent {
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--color-games),
+    var(--color-shots),
+    var(--color-badges)
+  );
+}
+
+.mp-card__body {
+  padding: clamp(1rem, 2.5vh, 1.5rem) clamp(1.25rem, 3vw, 2rem);
+}
+
+.mp-card__title {
+  margin: 0 0 clamp(0.75rem, 2vh, 1.25rem);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  font-weight: 700;
+  text-align: left;
+}
+
+.mp-grid {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12.5rem) 1fr;
+  gap: clamp(1.25rem, 3vw, 2.25rem);
+  align-items: start;
+}
+
+/* Colonna sinistra: Avatar + pulsante file */
+.mp-avatar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mp-avatar-col .avatar {
+  width: clamp(8.5rem, 18vh, 11.5rem);
+  font-size: clamp(3.2rem, 6.5vh, 4.5rem);
+}
+
+.mp-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mp-file-btn {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.72rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Colonna destra: campi */
+.mp-fields-col {
+  display: grid;
+  gap: clamp(0.6rem, 1.5vh, 0.9rem);
+  text-align: left;
+}
+
+.mp-fields-col label {
+  font-size: 0.85rem;
+}
+
+.mp-fields-col .gl-input {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.mp-textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  max-height: 9rem;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: color-mix(in srgb, var(--color-border) 45%, transparent)
+    transparent;
+}
+
+.mp-textarea::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mp-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mp-textarea::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--color-border) 40%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.mp-textarea::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-muted);
+}
+
+.mp-textarea::-webkit-scrollbar-button {
+  display: none;
+}
+
+.mp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.mp-actions .gl-btn {
+  padding: 0.4rem 1rem;
+  font-size: 0.82rem;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.mp-actions .gl-btn--outline:hover:not(:disabled) {
+  background: var(--color-border);
+  border-color: var(--color-text);
+}
+
+.mp-actions .gl-btn--primary:hover:not(:disabled) {
+  background: var(--color-games);
+  border-color: var(--color-games);
+  color: var(--color-text);
+}
+
+/* Zona Pericolosa */
+.mp-danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: clamp(0.75rem, 1.8vh, 1.1rem) clamp(1.25rem, 3vw, 2rem);
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 25%, transparent);
+  text-align: left;
+}
+
+.mp-danger h3 {
+  margin: 0 0 0.15rem;
+  font-size: 0.92rem;
+  color: var(--color-shots);
+}
+
+.mp-danger p {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.mp-danger__btn {
+  padding: 0.4rem 1rem;
+  background: var(--color-shots);
+  border-color: var(--color-shots);
+  color: var(--color-text);
+  font-size: 0.8rem;
+}
+
+.mp-danger__btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+@media (max-width: 800px) {
+  .mp-page {
+    min-height: auto;
+    justify-content: flex-start;
+  }
+
+  .mp-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .mp-actions {
+    justify-content: center;
+  }
+
+  .mp-danger {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
