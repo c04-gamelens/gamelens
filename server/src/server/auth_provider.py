@@ -5,12 +5,17 @@ from typing import Any, Protocol
 from urllib.parse import urlencode
 
 import httpx
+from google.auth import exceptions as google_exceptions
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 
 
 class ServizioEsternoNonDisponibileError(Exception):
-    """Eccezione di dominio per errori di rete, risposta o validazione del provider."""
+    """Eccezione di dominio per errori di rete, timeout o risposte 5xx del provider."""
+
+
+class CredenzialiOAuthNonValideError(Exception):
+    """Eccezione di dominio per code rifiutato/4xx, token non valido o claims incompleti."""
 
 
 @dataclass(frozen=True)
@@ -91,11 +96,16 @@ class GoogleOAuthClient:
     def verify_id_token(self, raw_id_token: str) -> dict[str, Any]:
         """Verifica firma, scadenza e audience dell'ID token tramite google-auth."""
         request = google_requests.Request()
-        claims = google_id_token.verify_oauth2_token(
-            raw_id_token,
-            request,
-            audience=self.client_id,
-        )
+        try:
+            claims = google_id_token.verify_oauth2_token(
+                raw_id_token,
+                request,
+                audience=self.client_id,
+                clock_skew_in_seconds=10,
+            )
+        except ValueError as exc:
+            print("Verifica ID token fallita:", repr(exc))
+            raise
         if not isinstance(claims, dict):
             raise ValueError("Claims ID token non validi")
         return claims
@@ -113,19 +123,35 @@ class GoogleAuthAdapter:
     async def completa_autenticazione(self, code: str) -> IdentitaUtente:
         try:
             payload = await self._client.exchange_code(code)
-            raw_id_token = payload.get("id_token")
-            if not raw_id_token or not isinstance(raw_id_token, str):
-                raise ServizioEsternoNonDisponibileError("ID token mancante nella risposta Google")
-            claims = self._client.verify_id_token(raw_id_token)
+        except httpx.HTTPStatusError as exc:
+            status_code = exc.response.status_code
+            if 400 <= status_code < 500:
+                raise CredenzialiOAuthNonValideError(
+                    "Codice di autorizzazione Google rifiutato o scaduto"
+                ) from exc
+            raise ServizioEsternoNonDisponibileError(
+                "Provider Google non disponibile (errore 5xx)"
+            ) from exc
         except httpx.HTTPError as exc:
             raise ServizioEsternoNonDisponibileError("Provider Google non raggiungibile") from exc
         except ValueError as exc:
-            raise ServizioEsternoNonDisponibileError("Token o risposta Google non validi") from exc
+            raise CredenzialiOAuthNonValideError("Risposta token Google non valida") from exc
+
+        raw_id_token = payload.get("id_token")
+        if not raw_id_token or not isinstance(raw_id_token, str):
+            raise CredenzialiOAuthNonValideError("ID token mancante nella risposta Google")
+
+        try:
+            claims = self._client.verify_id_token(raw_id_token)
+        except google_exceptions.TransportError as exc:
+            raise ServizioEsternoNonDisponibileError("Provider Google non raggiungibile") from exc
+        except (ValueError, google_exceptions.GoogleAuthError) as exc:
+            raise CredenzialiOAuthNonValideError("ID token Google non valido") from exc
 
         subject = claims.get("sub")
         email = (claims.get("email") or "").strip().lower()
         if not subject or not email:
-            raise ServizioEsternoNonDisponibileError("Claims Google incompleti")
+            raise CredenzialiOAuthNonValideError("Claims Google incompleti")
 
         nome_raw = claims.get("name")
         avatar_raw = claims.get("picture")

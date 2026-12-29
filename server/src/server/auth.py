@@ -8,7 +8,11 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from .auth_provider import IntegrazioneServiziEsterniService, ServizioEsternoNonDisponibileError
+from .auth_provider import (
+    CredenzialiOAuthNonValideError,
+    IntegrazioneServiziEsterniService,
+    ServizioEsternoNonDisponibileError,
+)
 from .config import settings
 from .database import get_db
 from .dependencies import (
@@ -175,9 +179,9 @@ async def google_callback(
 
     Raises:
         HTTPException: 400 se mancano parametri obbligatori o Google ha
-            restituito un errore; 401 se `state` non è valido o l'email non
-            è verificata; 503 se il provider esterno non è disponibile o il
-            token non è valido.
+            restituito un errore; 401 se `state` non è valido, il codice/token
+            Google non è valido o l'email non è verificata; 503 se il
+            provider esterno non è raggiungibile o risponde con errore 5xx.
     """
     if error or not code or not state:
         raise HTTPException(
@@ -208,6 +212,11 @@ async def google_callback(
     # Scambio codice + verifica ID token incapsulati nell'Adapter/Adaptee
     try:
         identita = await integrazione.completa_autenticazione(code)
+    except CredenzialiOAuthNonValideError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc) or "Credenziali OAuth non valide",
+        ) from exc
     except ServizioEsternoNonDisponibileError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
