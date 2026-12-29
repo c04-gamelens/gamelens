@@ -786,3 +786,55 @@ a {
     animation: post-open 0.25s ease-out;
   }
 }
+.post__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.post__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.post__who .avatar {
+  width: 3.5rem;
+  font-size: 1.4rem;
+}
+.post__names {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+.post__game {
+  padding: 0.1rem 1rem;
+  border: 2px solid var(--color-badges);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 500;
+}
+.post__actions {
+  display: flex;
+  gap: var(--space-1);
+}
+.post__actions .icon-btn {
+  color: #fff;
+}
+.post__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+.post__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.9rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: 600 0.85rem var(--font-body);
+  cursor: pointer;
+}

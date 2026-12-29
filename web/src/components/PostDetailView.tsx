@@ -1,5 +1,5 @@
-import { Maximize, X } from 'lucide-react';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { Bookmark, Forward, Maximize, TriangleAlert, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { usePost, type PostDetail } from '../api';
 import { ApiError } from '../api/http';
@@ -20,6 +20,9 @@ function Capture({ post }: { post: PostDetail }) {
 
 function Detail({ post }: { post: PostDetail }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [saved, setSaved] = useState(false);
+  const profile = `/utenti/${post.autore.account_id}`;
+
   return (
     <>
       <article className="post">
@@ -34,19 +37,53 @@ function Detail({ post }: { post: PostDetail }) {
             <Maximize size={26} />
           </button>
         </div>
+
         <div className="post__info">
-          <Link
-            className="post__author"
-            to={`/utenti/${post.autore.account_id}`}
-          >
-            <Avatar name={post.autore.nickname} /> {post.autore.nickname}
-          </Link>
+          <div className="post__head">
+            <div className="post__who">
+              <Link to={profile} tabIndex={-1} aria-hidden>
+                <Avatar name={post.autore.nickname} />
+              </Link>
+              <div className="post__names">
+                <Link className="post__author" to={profile}>
+                  {post.autore.nickname}
+                </Link>
+                <p className="post__game">{post.videogioco.nome}</p>
+              </div>
+            </div>
+            <div className="post__actions">
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={
+                  saved ? 'Rimuovi dai preferiti' : 'Salva nei preferiti'
+                }
+                aria-pressed={saved}
+                onClick={() => setSaved((s) => !s)}
+              >
+                <Bookmark
+                  size={26}
+                  fill={saved ? 'currentColor' : 'none'}
+                  aria-hidden
+                />
+              </button>
+              <button type="button" className="icon-btn" aria-label="Condividi">
+                <Forward size={26} aria-hidden />
+              </button>
+            </div>
+          </div>
+
           <h1>{post.titolo}</h1>
-          <p className="post__game">{post.videogioco.nome}</p>
           {post.descrizione && <p className="post__desc">{post.descrizione}</p>}
-          <time className="post__date" dateTime={post.data_pubblicazione}>
-            {new Date(post.data_pubblicazione).toLocaleDateString('it-IT')}
-          </time>
+
+          <div className="post__foot">
+            <time className="post__date" dateTime={post.data_pubblicazione}>
+              {new Date(post.data_pubblicazione).toLocaleDateString('it-IT')}
+            </time>
+            <button type="button" className="post__report">
+              <TriangleAlert size={16} aria-hidden /> Segnala
+            </button>
+          </div>
         </div>
       </article>
 
@@ -113,7 +150,7 @@ export function PostDetailView({ postId }: { postId: number }) {
           </button>
         </div>
       ) : (
-        <Detail post={query.data} />
+        <Detail key={query.data.post_id} post={query.data} />
       )}
     </section>
   );
