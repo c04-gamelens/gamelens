@@ -2,26 +2,27 @@ import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
-from urllib.parse import urlencode
 
-import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
-from google.auth.transport import requests as google_requests
-from google.oauth2 import id_token as google_id_token
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from .auth_provider import IntegrazioneServiziEsterniService, ServizioEsternoNonDisponibileError
 from .config import settings
 from .database import get_db
-from .dependencies import SESSION_COOKIE, get_current_user, hash_session_token, require_session_id
+from .dependencies import (
+    SESSION_COOKIE,
+    get_current_user,
+    get_integrazione_servizi_esterni,
+    hash_session_token,
+    require_session_id,
+)
 from .models import Account, Sessione, TipoAccount, Utente
 from .schemas import ErrorOutput, UtenteOutput
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
-GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 STATE_COOKIE = "gamelens_oauth_state"
 
 
@@ -62,6 +63,10 @@ def _sanitize_redirect_to(redirect_to: str) -> str:
     },
 )
 def google_login(
+    integrazione: Annotated[
+        IntegrazioneServiziEsterniService,
+        Depends(get_integrazione_servizi_esterni),
+    ],
     client: Annotated[
         Literal["web", "desktop"],
         Query(description="Chi avvia il login. 'desktop' = client desktop"),
@@ -75,13 +80,16 @@ def google_login(
         ),
     ] = "/",
 ) -> RedirectResponse:
-    """Avvia il login con Google.
+    """Avvia il login con Google tramite il servizio esterno (pattern Adapter).
 
     Genera uno `state` casuale anti-CSRF, lo salva in un cookie `HttpOnly`
-    insieme a `client` e `redirect_to` e reindirizza il browser alla pagina
-    di autenticazione di Google (risposta 302).
+    insieme a `client` e `redirect_to`, ottiene l'URL di autorizzazione dal
+    provider tramite `IntegrazioneServiziEsterniService` e reindirizza il
+    browser (risposta 302).
 
     Args:
+        integrazione: Client del servizio esterno iniettato via `Depends`,
+            così da poter essere sostituito nei test.
         client: Tipo di client che avvia il login, `web` o `desktop`.
             Il default è `web`.
         redirect_to: Percorso interno dell'applicazione a cui tornare dopo il
@@ -96,16 +104,10 @@ def google_login(
     safe_redirect = _sanitize_redirect_to(redirect_to)
     raw_state = secrets.token_urlsafe(32)
 
-    params = {
-        "client_id": settings.google_client_id,
-        "response_type": "code",
-        "scope": "openid email profile",
-        "redirect_uri": settings.google_redirect_uri,
-        "state": raw_state,
-        "prompt": "select_account",
-    }
+    # Delega la costruzione dell'URL OAuth al Target (IProviderAutenticazione)
+    auth_url = integrazione.avvia_autenticazione(state=raw_state)
 
-    response = RedirectResponse(f"{GOOGLE_AUTH_ENDPOINT}?{urlencode(params)}", status_code=302)
+    response = RedirectResponse(auth_url, status_code=302)
     # cookie temporaneo per validare state e contesto al callback
     response.set_cookie(
         key=STATE_COOKIE,
@@ -122,9 +124,9 @@ def google_login(
     "/google/callback",
     summary="Completa il login/registrazione con Google",
     description=(
-        "Valida lo `state`, scambia il codice autorizzativo con Google, "
-        "verifica l'ID token, crea o recupera l'account (`UTENTE`), apre una "
-        "sessione sul database e imposta il cookie di sessione."
+        "Valida lo `state`, delega scambio codice e verifica ID token al "
+        "provider OAuth (pattern Adapter), crea o recupera l'account (`UTENTE`), "
+        "apre una sessione sul database e imposta il cookie di sessione."
     ),
     status_code=302,
     response_class=RedirectResponse,
@@ -138,11 +140,19 @@ def google_login(
             "model": ErrorOutput,
             "description": "State non valido o token Google non verificato",
         },
+        503: {
+            "model": ErrorOutput,
+            "description": "Provider OAuth esterno non disponibile",
+        },
     },
 )
-def google_callback(
+async def google_callback(
     request: Request,
     db: Annotated[Session, Depends(get_db)],
+    integrazione: Annotated[
+        IntegrazioneServiziEsterniService,
+        Depends(get_integrazione_servizi_esterni),
+    ],
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
@@ -153,6 +163,8 @@ def google_callback(
         request: Richiesta HTTP corrente, usata per leggere il cookie di
             stato OAuth.
         db: Sessione del database, fornita da `get_db`.
+        integrazione: Servizio esterno iniettato via `Depends` per scambiare
+            il codice e verificare l'identità tramite `IdentitaUtente`.
         code: Codice di autorizzazione restituito da Google.
         state: Token anti-CSRF restituito da Google.
         error: Eventuale errore OAuth restituito da Google.
@@ -163,8 +175,9 @@ def google_callback(
 
     Raises:
         HTTPException: 400 se mancano parametri obbligatori o Google ha
-            restituito un errore; 401 se `state`, scambio codice o `id_token`
-            non sono validi.
+            restituito un errore; 401 se `state` non è valido o l'email non
+            è verificata; 503 se il provider esterno non è disponibile o il
+            token non è valido.
     """
     if error or not code or not state:
         raise HTTPException(
@@ -192,52 +205,17 @@ def google_callback(
             detail="State OAuth non corrispondente",
         )
 
-    # scambio authorization code -> token Google
+    # Scambio codice + verifica ID token incapsulati nell'Adapter/Adaptee
     try:
-        token_resp = httpx.post(
-            GOOGLE_TOKEN_ENDPOINT,
-            data={
-                "code": code,
-                "client_id": settings.google_client_id,
-                "client_secret": settings.google_client_secret,
-                "redirect_uri": settings.google_redirect_uri,
-                "grant_type": "authorization_code",
-            },
-            timeout=10.0,
-        )
-    except httpx.HTTPError as exc:
+        identita = await integrazione.completa_autenticazione(code)
+    except ServizioEsternoNonDisponibileError as exc:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Errore durante lo scambio codice OAuth",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc) or "Servizio OAuth esterno non disponibile",
         ) from exc
 
-    if token_resp.status_code != 200:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Scambio codice OAuth fallito",
-        )
-
-    raw_id_token = token_resp.json().get("id_token")
-    if not raw_id_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="ID token mancante",
-        )
-
-    try:
-        claims = google_id_token.verify_oauth2_token(
-            raw_id_token,
-            google_requests.Request(),
-            audience=settings.google_client_id,
-        )
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token Google non valido o scaduto",
-        ) from exc
-
-    email = (claims.get("email") or "").strip().lower()
-    if not email or not claims.get("email_verified"):
+    email = identita.email.strip().lower()
+    if not email or not identita.email_verified:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email Google non verificata",
@@ -254,7 +232,7 @@ def google_callback(
         db.add(account)
         db.flush()
 
-        base_nick = (claims.get("name") or email.split("@")[0]).strip()
+        base_nick = (identita.nome or email.split("@")[0]).strip()
         base_nick = "".join(ch for ch in base_nick if ch.isalnum() or ch in ("_", "-")) or "user"
         nickname = f"{base_nick[:20]}_{account.id}"[:30]
 
@@ -262,7 +240,7 @@ def google_callback(
             account_id=account.id,
             tipo=TipoAccount.UTENTE,
             nickname=nickname,
-            avatar=claims.get("picture"),
+            avatar=identita.avatar_url,
         )
         db.add(utente)
 

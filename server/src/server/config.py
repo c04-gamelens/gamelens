@@ -43,6 +43,10 @@ class Settings:
             (`GOOGLE_CLIENT_SECRET`). Obbligatoria, va tenuta riservata.
         google_redirect_uri: URI di callback registrato su Google Cloud
             (`GOOGLE_REDIRECT_URI`). Obbligatoria.
+        google_auth_endpoint: Endpoint di autorizzazione OAuth 2.0 di Google
+            (`GOOGLE_AUTH_ENDPOINT`). Default ufficiale Google.
+        google_token_endpoint: Endpoint di scambio token OAuth 2.0 di Google
+            (`GOOGLE_TOKEN_ENDPOINT`). Default ufficiale Google.
         session_cookie_name: Nome del cookie di sessione
             (`SESSION_COOKIE_NAME`). Default `"gamelens_session"`.
         session_ttl_seconds: Durata della sessione in secondi
@@ -61,6 +65,16 @@ class Settings:
     google_client_id: str = _require("GOOGLE_CLIENT_ID")
     google_client_secret: str = _require("GOOGLE_CLIENT_SECRET")
     google_redirect_uri: str = _require("GOOGLE_REDIRECT_URI")
+
+    # endpoint OAuth 2.0 Google (sovrascrivibili via env se necessario)
+    google_auth_endpoint: str = (
+        os.getenv("GOOGLE_AUTH_ENDPOINT", "https://accounts.google.com/o/oauth2/v2/auth").strip()
+        or "https://accounts.google.com/o/oauth2/v2/auth"
+    )
+    google_token_endpoint: str = (
+        os.getenv("GOOGLE_TOKEN_ENDPOINT", "https://oauth2.googleapis.com/token").strip()
+        or "https://oauth2.googleapis.com/token"
+    )
 
     # parametri di sessione e cookie
     session_cookie_name: str = (

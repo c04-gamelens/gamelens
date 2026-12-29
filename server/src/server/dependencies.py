@@ -5,6 +5,12 @@ from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .auth_provider import (
+    GoogleAuthAdapter,
+    GoogleOAuthClient,
+    IntegrazioneServiziEsterniService,
+    IProviderAutenticazione,
+)
 from .config import settings
 from .database import get_db
 from .models import Account, Sessione, StatoAccount, TipoAccount, Utente
@@ -89,35 +95,12 @@ def _get_active_session_account(
     return account, utente
 
 
-def get_current_account(
-    session_id: Annotated[str, Depends(require_session_id)],
-    db: Annotated[Session, Depends(get_db)],
-) -> Account:
-    """Restituisce l'`Account` autenticato della sessione corrente.
+def _ensure_account_not_suspended(account: Account, utente: Utente | None) -> None:
+    """Blocca l'accesso se un profilo `UTENTE` risulta in stato `SOSPESO`.
 
-            Pensata come dipendenza di FastAPI per i controlli di ruolo o le
-            operazioni trasversali tra `UTENTE` e `AMMINISTRATORE`.
-
-            Esiti:
-    - sessione mancante, scaduta o revocata -> 401
-    - account sospeso (`UTENTE` + `SOSPESO`) -> 403
-    - altrimenti -> `Account` restituito
-
-            Args:
-                session_id: Token di sessione letto dal cookie, fornito da
-                    `require_session_id`.
-                db: Sessione del database, fornita da `get_db`.
-
-            Returns:
-                L'istanza `Account` collegata alla sessione attiva.
-
-            Raises:
-                HTTPException: 401 se la sessione non è valida; 403 se l'account
-                    utente è sospeso.
+    Il controllo si applica solo agli account di tipo `UTENTE` con profilo
+    presente, lasciando invariati gli altri stati (es. `ATTIVO`, `SHADOW_BAN`).
     """
-    account, utente = _get_active_session_account(session_id, db)
-
-    # stato di blocco applicato solo ai profili utente
     if (
         account.tipo == TipoAccount.UTENTE
         and utente is not None
@@ -128,6 +111,35 @@ def get_current_account(
             detail="Account sospeso o bannato",
         )
 
+
+def get_current_account(
+    session_id: Annotated[str, Depends(require_session_id)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Account:
+    """Restituisce l'`Account` autenticato della sessione corrente.
+
+    Pensata come dipendenza di FastAPI per i controlli di ruolo o le
+    operazioni trasversali tra `UTENTE` e `AMMINISTRATORE`.
+
+    Esiti:
+    - sessione mancante, scaduta o revocata -> 401
+    - account sospeso (`UTENTE` + `SOSPESO`) -> 403
+    - altrimenti -> `Account` restituito
+
+    Args:
+        session_id: Token di sessione letto dal cookie, fornito da
+            `require_session_id`.
+        db: Sessione del database, fornita da `get_db`.
+
+    Returns:
+        L'istanza `Account` collegata alla sessione attiva.
+
+    Raises:
+        HTTPException: 401 se la sessione non è valida; 403 se l'account
+            utente è sospeso.
+    """
+    account, utente = _get_active_session_account(session_id, db)
+    _ensure_account_not_suspended(account, utente)
     return account
 
 
@@ -162,46 +174,36 @@ def get_current_user(
 ) -> UtenteOutput:
     """Restituisce l'utente della sessione corrente, leggendo dal database.
 
-            Pensata come dipendenza di FastAPI con `Depends(get_current_user)`.
-            Calcola l'hash del token ricevuto, cerca una sessione valida (non
-            revocata e non scaduta) e carica con una sola query i dati di
-            `account` e, se esiste, di `utente`.
+    Pensata come dipendenza di FastAPI con `Depends(get_current_user)`.
+    Calcola l'hash del token ricevuto, cerca una sessione valida (non
+    revocata e non scaduta) e carica con una sola query i dati di
+    `account` e, se esiste, di `utente`.
 
-            Esiti:
+    Esiti:
     - sessione mancante, scaduta o revocata -> 401
     - `stato_account == 'SOSPESO'`          -> 403
     - `ATTIVO` e `SHADOW_BAN`               -> utente restituito
 
-            Se l'account non ha una riga in `utente` (per esempio un amministratore),
-            il nickname diventa la parte dell'email prima della `@` e lo stato
-            `ATTIVO`.
+    Se l'account non ha una riga in `utente` (per esempio un amministratore),
+    il nickname diventa la parte dell'email prima della `@` e lo stato
+    `ATTIVO`.
 
-            Args:
-                session_id: Token di sessione letto dal cookie, fornito da
-                    `require_session_id`. Nel database viene confrontato in forma
-                    di hash.
-                db: Sessione del database, fornita da `get_db`.
+    Args:
+        session_id: Token di sessione letto dal cookie, fornito da
+            `require_session_id`. Nel database viene confrontato in forma
+            di hash.
+        db: Sessione del database, fornita da `get_db`.
 
-            Returns:
-                Un `UtenteOutput` con id, email, nickname, biografia, avatar e
-                stato dell'account.
+    Returns:
+        Un `UtenteOutput` con id, email, nickname, biografia, avatar e
+        stato dell'account.
 
-            Raises:
-                HTTPException: 401 se la sessione non è valida; 403 se l'utente è
-                    sospeso.
+    Raises:
+        HTTPException: 401 se la sessione non è valida; 403 se l'utente è
+            sospeso.
     """
     account, utente = _get_active_session_account(session_id, db)
-
-    # stato di blocco applicato solo ai profili utente
-    if (
-        account.tipo == TipoAccount.UTENTE
-        and utente is not None
-        and utente.stato_account == StatoAccount.SOSPESO
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account sospeso o bannato",
-        )
+    _ensure_account_not_suspended(account, utente)
 
     # fallback per account senza riga in utente (es. amministratore)
     nickname = utente.nickname if utente is not None else account.email.split("@")[0]
@@ -217,3 +219,39 @@ def get_current_user(
         avatar=avatar,
         stato_account=stato_account,
     )
+
+
+# ---------------------------------------------------------------------------
+# Pattern Adapter (DPD §2.1) - Integrazione provider OAuth esterno
+# ---------------------------------------------------------------------------
+
+
+def get_provider_autenticazione() -> IProviderAutenticazione:
+    """Istanzia l'adapter Google OAuth (Target `IProviderAutenticazione`).
+
+    Incapsula la costruzione dell'Adaptee (`GoogleOAuthClient`) a partire da
+    `settings`, così le route e i servizi non dipendono da `httpx` o
+    `google-auth`.
+    """
+    client = GoogleOAuthClient(
+        auth_endpoint=settings.google_auth_endpoint,
+        token_endpoint=settings.google_token_endpoint,
+        client_id=settings.google_client_id,
+        client_secret=settings.google_client_secret,
+        redirect_uri=settings.google_redirect_uri,
+    )
+    return GoogleAuthAdapter(client=client)
+
+
+def get_integrazione_servizi_esterni(
+    provider: Annotated[
+        IProviderAutenticazione,
+        Depends(get_provider_autenticazione),
+    ],
+) -> IntegrazioneServiziEsterniService:
+    """Fornisce il Client dei servizi esterni tramite interfaccia Target.
+
+    Nei test è possibile sostituire questa dipendenza (o
+    `get_provider_autenticazione`) con `app.dependency_overrides[...]`.
+    """
+    return IntegrazioneServiziEsterniService(provider=provider)
