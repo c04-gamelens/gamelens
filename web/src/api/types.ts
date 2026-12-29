@@ -10,5 +10,13 @@ export type Api = {
   getMe: () => Promise<User | null>;
   logout: () => Promise<void>;
   getPosts: () => Promise<Post[]>;
+  getProfile: (id: number) => Promise<Profilo | null>;
+  deletePost: (id: number) => Promise<void>;
   getStats: (scope: StatsScope) => Promise<Stats | null>;
 };
+
+export type ProfiloPubblico = Pick<
+  User,
+  'account_id' | 'nickname' | 'biografia' | 'avatar'
+>;
+export type Profilo = { utente: ProfiloPubblico; posts: Post[] };

@@ -1,3 +1,4 @@
+import { trovaProfilo } from './mockProfilo';
 import type { Api, Post, Stats, StatsScope, User } from './types';
 
 export const fakeUser: User = {
@@ -12,13 +13,22 @@ export const setMockLogin = (value: boolean) => {
   loggedIn = value;
 };
 
-const posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
+let posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
   post_id: i + 1,
   utente_id: 1,
   videogioco_id: 1,
   cattura_id: i + 1,
   descrizione: `Post di prova ${i + 1}`,
   data_pubblicazione: '2026-12-01T10:00:00Z',
+}));
+
+const postHome: Post[] = Array.from({ length: 12 }, (_, i) => ({
+  post_id: 201 + i,
+  utente_id: 2,
+  videogioco_id: 1,
+  cattura_id: 201 + i,
+  descrizione: `Scatto della community ${i + 1}`,
+  data_pubblicazione: '2026-12-03T10:00:00Z',
 }));
 const stats: Record<StatsScope, Stats> = {
   global: { games: 126, shots: 769, badges: 420 },
@@ -37,6 +47,14 @@ export const mockApi: Api = {
   logout: async () => {
     loggedIn = false;
   },
-  getPosts: () => respond(posts, []),
+  getPosts: () => respond(postHome, []),
+  getProfile: (id) => {
+    const profilo = trovaProfilo(id, loggedIn ? fakeUser : null, posts);
+    return respond(profilo, profilo && { ...profilo, posts: [] });
+  },
+  deletePost: async (id) => {
+    await respond(null, null);
+    posts = posts.filter((p) => p.post_id !== id);
+  },
   getStats: (scope) => respond<Stats | null>(stats[scope], null),
 };
