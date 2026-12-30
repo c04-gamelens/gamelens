@@ -874,48 +874,22 @@ a {
     contain: none;
     min-height: 20rem;
   }
-}
-/* Icone allineate al nome utente e più a destra */
+} /* Icone allineate al nome utente e più a destra */
 .post-open .post__info .post__head {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-.post-open .post__info .post__who {
-  display: flex;
-  align-items: center;
-}
-.post-open .post__info .post__names {
-  margin: 0;
+  padding-right: 0;
 }
 .post-open .post__info .post__actions {
-  display: flex;
-  align-items: center;
-  margin: 0 -0.5rem 0 auto;
-  padding: 0;
-  position: static;
+  margin-right: -0.5rem;
 }
 
-/* Data attaccata al titolo e più piccola */
+/* Data sotto il titolo del gioco, vicina e più piccola */
 .post-open .post__info .post__title h1 {
   margin: 0;
   line-height: 1.2;
 }
 .post-open .post__info .post__title .post__date {
   display: block;
-  margin: 0;
-  font-size: 0.7rem;
-  line-height: 1.2;
-}
-.post-open .post__info .post__names {
-  position: relative;
-}
-.post-open .post__info .post__names .post__date {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin: 0;
   font-size: 0.65rem;
   line-height: 1.2;
-  white-space: nowrap;
 }
