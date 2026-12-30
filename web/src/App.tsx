@@ -13,6 +13,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/accedi" element={<AuthPage mode="accedi" />} />
         <Route path="/registrati" element={<AuthPage mode="registrati" />} />
+        <Route path="/post/:id" element={<HomePage />} />
         <Route
           path="*"
           element={
