@@ -2,6 +2,7 @@ import { BookOpen, Download } from 'lucide-react';
 import { Link } from 'react-router';
 import logoImg from '../assets/logo.png';
 import fotoDiGruppo from '../assets/fotoDiGruppo.jpeg';
+import { RegolamentoButton } from './Regolamento';
 
 const icon = {
   fill: 'none',
@@ -30,9 +31,9 @@ export function Footer() {
 
         <nav className="ft-nav" aria-label="Navigazione nel footer">
           <h2>Navigazione</h2>
-          <Link to="/regolamento">
+          <RegolamentoButton className="ft-rules">
             <BookOpen size={16} aria-hidden /> Regolamento e linee guida
-          </Link>
+          </RegolamentoButton>
           <Link to="/download">
             <Download size={16} aria-hidden /> Scarica Client Desktop
           </Link>
