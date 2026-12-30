@@ -1,0 +1,161 @@
+.pd {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
+  gap: 14px;
+  margin: 32px 0;
+  color: #fff;
+}
+.pd button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+}
+.pd button:disabled {
+  cursor: default;
+}
+.pd-media {
+  position: relative;
+  min-width: 0;
+  background: #000;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pd-capture {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16/9.4;
+  background: hsl(var(--hue) 45% 22%);
+}
+.pd-capture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pd-tools {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  display: flex;
+  gap: 8px;
+}
+.pd-tools a {
+  color: #fff;
+  padding: 4px;
+}
+.pd-info {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 22px;
+  background: #1b2231;
+  border-radius: 6px;
+}
+.pd-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pd-author {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.25rem;
+}
+.pd-author > :first-child {
+  width: 76px;
+  height: 76px;
+  flex: none;
+}
+.pd-author > span {
+  display: grid;
+  gap: 6px;
+}
+.pd-game {
+  min-width: 140px;
+  text-align: center;
+  font-size: 1rem;
+  border: 2px solid #f2c230;
+  border-radius: 99px;
+  padding: 0 14px;
+}
+.pd-actions {
+  display: flex;
+  align-items: flex-start;
+}
+.pd-copied {
+  min-height: 1.2em;
+  margin: 4px 0;
+  font-size: 0.8rem;
+  text-align: right;
+}
+.pd-info h1 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.pd-desc {
+  margin: 0;
+  font-style: italic;
+  line-height: 1.35;
+}
+.pd-foot {
+  margin-top: auto;
+  padding-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+.pd .pd-report {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid #fff;
+  border-radius: 99px;
+  padding: 2px 14px;
+}
+.pd-full {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #000;
+}
+.pd-full .pd-capture {
+  aspect-ratio: auto;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+.pd-full .pd-capture img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.pd-full > button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: #fff;
+  background: #000a;
+  border: 0;
+  border-radius: 50%;
+  padding: 8px;
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  .pd {
+    grid-template-columns: 1fr;
+  }
+}

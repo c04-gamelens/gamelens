@@ -1,5 +1,8 @@
+
 import { trovaProfilo } from './mockProfilo';
-import type { Api, Post, Stats, StatsScope, User } from './types';
+import { giocoDemo } from '../demo';
+import { ApiError } from './http';
+import type { Api, Post, PostDetail, Stats, StatsScope, User } from './types';
 
 export const fakeUser: User = {
   account_id: 1,
@@ -13,12 +16,28 @@ export const setMockLogin = (value: boolean) => {
   loggedIn = value;
 };
 
-let posts: Post[] = Array.from({ length: 12 }, (_, i) => ({
+// Nello stesso ordine delle card in home: post 1, post 2, post 3...
+const descrizioni = [
+  'Un Senzaluce attraversa l’Interregno per ricomporre l’Anello Ancestrale, tra castelli in rovina, boss imponenti e un vasto mondo aperto.',
+  'Geralt di Rivia, cacciatore di mostri, cerca Ciri in un mondo devastato dalla guerra.',
+  'Nell’America del 1899, Arthur Morgan e la banda di Van der Linde sono in fuga mentre l’epoca dei fuorilegge volge al termine.',
+  'V cerca di sopravvivere a Night City, una metropoli dominata da corporazioni, bande e impianti cibernetici.',
+  'Kratos e suo figlio Atreus viaggiano nei regni della mitologia norrena per spargere le ceneri di Faye.',
+  'Nel Giappone dell’era Sengoku, uno shinobi lotta per salvare il suo giovane signore.',
+  'Un piccolo cavaliere esplora le profondità di Nidosacro, un antico regno di insetti ormai in rovina.',
+  'Zagreus, figlio di Ade, tenta di fuggire dagli Inferi.',
+  'Aloy, una cacciatrice, scopre il passato di un mondo in cui la natura è popolata da enormi macchine.',
+  'Alla fine dell’Ottocento, un nuovo studente frequenta Hogwarts e scopre un antico segreto che minaccia il mondo magico.',
+  'Si lascia la città per far rinascere la fattoria del nonno, tra coltivazioni, animali e nuove amicizie.',
+  'Chell torna nei laboratori Aperture e affronta GLaDOS risolvendo enigmi con la pistola portale.',
+];
+
+let posts: Post[] = descrizioni.map((_, i) => ({
   post_id: i + 1,
   utente_id: 1,
-  videogioco_id: 1,
+  videogioco_id: i + 1,
   cattura_id: i + 1,
-  descrizione: `Post di prova ${i + 1}`,
+  descrizione: giocoDemo(i + 1)?.nome ?? `Post ${i + 1}`,
   data_pubblicazione: '2026-12-01T10:00:00Z',
 }));
 
@@ -30,6 +49,23 @@ const postHome: Post[] = Array.from({ length: 12 }, (_, i) => ({
   descrizione: `Scatto della community ${i + 1}`,
   data_pubblicazione: '2026-12-03T10:00:00Z',
 }));
+// Stessi titolo, gioco e immagine della card, così il dettaglio corrisponde
+const details: PostDetail[] = posts.map((p, i) => {
+  const demo = giocoDemo(p.post_id);
+  return {
+    post_id: p.post_id,
+    titolo: demo?.nome ?? `Post ${p.post_id}`,
+    descrizione: descrizioni[i],
+    data_pubblicazione: p.data_pubblicazione,
+    cloudinary_url: demo?.src ?? null,
+    autore: { account_id: p.utente_id, nickname: 'Utente_105' },
+    videogioco: {
+      videogioco_id: p.videogioco_id,
+      nome: demo?.nome ?? 'Gioco di esempio',
+    },
+  };
+});
+
 const stats: Record<StatsScope, Stats> = {
   global: { games: 126, shots: 769, badges: 420 },
   me: { games: 32, shots: 123, badges: 43 },
@@ -43,6 +79,12 @@ async function respond<T>(data: T, empty: T): Promise<T> {
 }
 
 export const mockApi: Api = {
+  getPost: async (id) => {
+    await respond(null, null); // stessi ritardi ed errori simulati degli altri dati
+    const post = details.find((p) => p.post_id === id);
+    if (!post) throw new ApiError(404);
+    return post;
+  },
   getMe: () => respond<User | null>(loggedIn ? fakeUser : null, null),
   logout: async () => {
     loggedIn = false;

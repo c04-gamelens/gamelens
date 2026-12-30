@@ -17,6 +17,7 @@ export default function App() {
         <Route path="/registrati" element={<AuthPage mode="registrati" />} />
         <Route path="/utenti/:id" element={<ProfiloPage />} />
         <Route path="/utenti/:id/modifica" element={<ModificaProfiloPage />} />
+        <Route path="/post/:id" element={<HomePage />} />
         <Route
           path="*"
           element={
