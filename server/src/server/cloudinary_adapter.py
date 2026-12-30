@@ -432,7 +432,7 @@ class CloudinaryAdapter(ArchivioImmagini):
                 timeout=self._timeout,
                 **self._opzioni,
             )
-        return self._a_immagine_caricata(risultato, risultato["public_id"])
+        return self._a_immagine_caricata(risultato)
 
     def get_urls(self, public_id: str) -> UrlImmagine:
         """Costruisce gli URL di originale e miniatura, senza chiamate di rete.
@@ -485,7 +485,7 @@ class CloudinaryAdapter(ArchivioImmagini):
         logger.error("Esito inatteso dalla cancellazione di %s: %r", public_id, esito)
         raise ServizioImmaginiError("Esito inatteso dalla cancellazione")
 
-    def _a_immagine_caricata(self, risultato: dict[str, Any], public_id: str) -> ImmagineCaricata:
+    def _a_immagine_caricata(self, risultato: dict[str, Any]) -> ImmagineCaricata:
         """Converte la risposta di un upload nel tipo del progetto.
 
         Se la risposta e' incompleta il file potrebbe essere stato comunque
@@ -509,11 +509,12 @@ class CloudinaryAdapter(ArchivioImmagini):
             and isinstance(byte, int)
             and byte > 0
         ):
-            logger.error("Risposta di upload Cloudinary incompleta per %s", public_id)
-            try:
-                self.delete(public_id)
-            except ImmaginiError:
-                logger.exception("Impossibile cancellare l'immagine orfana %s", public_id)
+            logger.error("Risposta di upload Cloudinary incompleta per %s", pid)
+            if isinstance(pid, str) and pid:
+                try:
+                    self.delete(pid)
+                except ImmaginiError:
+                    logger.exception("Impossibile cancellare l'immagine orfana %s", pid)
             raise ServizioImmaginiError("Risposta di Cloudinary incompleta")
 
         return ImmagineCaricata(public_id=pid, url=url, formato=formato, dimensione=byte)
