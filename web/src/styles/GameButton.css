@@ -1,0 +1,52 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+
+/* Toglie il bordo giallo del vecchio contenitore */
+.post__names .post__game {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.game-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 14rem;
+  padding: 0.7rem 2rem;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse at 55% 115%, var(--glow), transparent 65%),
+    radial-gradient(ellipse at 80% 0%, var(--accent), transparent 60%),
+    var(--base);
+  box-shadow: 0 10px 24px #0009;
+  color: #fff;
+  font:
+    400 1.5rem/1 'Bebas Neue',
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 1px 4px #0008;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.game-btn span {
+  grid-area: 1 / 1;
+  transition: opacity 0.2s;
+}
+.game-btn__go,
+.game-btn:hover .game-btn__name,
+.game-btn:focus-visible .game-btn__name {
+  opacity: 0;
+}
+.game-btn:hover,
+.game-btn:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px #000b;
+}
+.game-btn:hover .game-btn__go,
+.game-btn:focus-visible .game-btn__go {
+  opacity: 1;
+}

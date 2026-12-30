@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { usePost, type PostDetail } from '../api';
 import { ApiError } from '../api/http';
 import { Avatar } from './Avatar';
+import { GameButton } from './GameButton';
 
 function Capture({ post }: { post: PostDetail }) {
   return (
@@ -49,12 +50,11 @@ function Detail({ post }: { post: PostDetail }) {
                   {post.autore.nickname}
                 </Link>
                 <p className="post__game">
-                  <Link
-                    to={`/videogiochi/${post.videogioco.videogioco_id}`}
-                    style={{ textDecoration: 'none' }}
-                  >
-                    {post.videogioco.nome}
-                  </Link>
+                  <GameButton
+                    id={post.videogioco.videogioco_id}
+                    nome={post.videogioco.nome}
+                    image={post.cloudinary_url}
+                  />
                 </p>
               </div>
             </div>
