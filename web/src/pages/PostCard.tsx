@@ -10,7 +10,7 @@ export function PostCard({ post, to }: Props) {
   const title = post.descrizione ?? `Post ${post.post_id}`;
   const demo = USE_MOCK ? giocoDemo(post.post_id) : null;
   return (
-    <Link to={`/post/${post.post_id}`} className="card-link">
+    <Link to={to ?? `/post/${post.post_id}`} className="card-link">
       <article
         className="card"
         style={{ '--hue': (post.post_id * 47) % 360 } as CSSProperties}
