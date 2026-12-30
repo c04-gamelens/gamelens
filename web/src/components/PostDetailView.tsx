@@ -1,4 +1,4 @@
-import { Bookmark, Forward, Maximize, TriangleAlert, X } from 'lucide-react';
+import { Bookmark, Maximize, Share2, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { usePost, type PostDetail } from '../api';
@@ -49,13 +49,6 @@ function Detail({ post }: { post: PostDetail }) {
                 <Link className="post__author" to={profile}>
                   {post.autore.nickname}
                 </Link>
-                <p className="post__game">
-                  <GameButton
-                    id={post.videogioco.videogioco_id}
-                    nome={post.videogioco.nome}
-                    image={post.cloudinary_url}
-                  />
-                </p>
               </div>
             </div>
             <div className="post__actions">
@@ -75,18 +68,26 @@ function Detail({ post }: { post: PostDetail }) {
                 />
               </button>
               <button type="button" className="icon-btn" aria-label="Condividi">
-                <Forward size={26} aria-hidden />
+                <Share2 size={26} aria-hidden />
               </button>
+              <Link className="icon-btn" to="/" aria-label="Chiudi il post">
+                <X size={26} aria-hidden />
+              </Link>
             </div>
           </div>
 
           <h1>{post.titolo}</h1>
+          <time className="post__date" dateTime={post.data_pubblicazione}>
+            {new Date(post.data_pubblicazione).toLocaleDateString('it-IT')}
+          </time>
           {post.descrizione && <p className="post__desc">{post.descrizione}</p>}
 
           <div className="post__foot">
-            <time className="post__date" dateTime={post.data_pubblicazione}>
-              {new Date(post.data_pubblicazione).toLocaleDateString('it-IT')}
-            </time>
+            <GameButton
+              id={post.videogioco.videogioco_id}
+              nome={post.videogioco.nome}
+              image={post.cloudinary_url}
+            />
             <button type="button" className="post__report">
               <TriangleAlert size={16} aria-hidden /> Segnala
             </button>
@@ -130,13 +131,16 @@ export function PostDetailView({ postId }: { postId: number }) {
 
   return (
     <section ref={section} className="post-open">
-      <Link
-        className="icon-btn post-open__close"
-        to="/"
-        aria-label="Chiudi il post"
-      >
-        <X size={24} />
-      </Link>
+      {/* Quando il post è visibile, la X è insieme alle altre icone */}
+      {(notFound || !query.data) && (
+        <Link
+          className="icon-btn post-open__close"
+          to="/"
+          aria-label="Chiudi il post"
+        >
+          <X size={24} />
+        </Link>
+      )}
       {notFound ? (
         <p className="gl-state" role="alert">
           Post non trovato.
