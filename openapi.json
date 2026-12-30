@@ -1,0 +1,890 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Games API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/auth/google/login": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Avvia il login/registrazione con Google",
+        "description": "sia per la registrazione e sia per l'autenticazione con Google i due flussi coincidono, l'account viene creato al primo accesso. Risponde con un redirect 302 verso Google.",
+        "operationId": "google_login_api_auth_google_login_get",
+        "parameters": [
+          {
+            "name": "client",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "web",
+                "desktop"
+              ],
+              "type": "string",
+              "description": "Chi avvia il login. 'desktop' = client desktop",
+              "default": "web",
+              "title": "Client"
+            },
+            "description": "Chi avvia il login. 'desktop' = client desktop"
+          },
+          {
+            "name": "redirect_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^/([^/\\\\\\s]\\S*)?$",
+              "description": "Percorso interno a cui tornare dopo il login (deve iniziare con '/').",
+              "default": "/",
+              "title": "Redirect To"
+            },
+            "description": "Percorso interno a cui tornare dopo il login (deve iniziare con '/')."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect verso la pagina di autenticazione Google",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/google/callback": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Completa il login/registrazione con Google",
+        "description": "Valida lo `state`, delega scambio codice e verifica ID token al provider OAuth (pattern Adapter), crea o recupera l'account (`UTENTE`), apre una sessione sul database e imposta il cookie di sessione.",
+        "operationId": "google_callback_api_auth_google_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect verso il percorso interno richiesto dopo il login",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parametri di callback non validi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "State non valido o token Google non verificato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Provider OAuth esterno non disponibile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Utente corrente",
+        "description": "Il frontend lo chiama all'avvio per sapere se c'è una sessione valida: 200 = loggato, 401 = visitatore.",
+        "operationId": "me_api_auth_me_get",
+        "parameters": [
+          {
+            "name": "gamelens_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gamelens Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtenteOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Nessuna sessione valida (visitatore)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account sospeso o bannato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account della sessione non più esistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Disconnette l'utente",
+        "description": "invalida la sessione e cancella il cookie.",
+        "operationId": "logout_api_auth_logout_post",
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "name": "gamelens_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Gamelens Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Nessuna sessione da chiudere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origine della richiesta non consentita (CSRF)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "Elenco post paginato (GL-RF-NP-01)",
+        "description": "Restituisce un elenco paginato dei post, dal più recente.\n\nConta tutti i post presenti, poi carica solo quelli della pagina\nrichiesta. L'ordine è per data di pubblicazione decrescente e, a parità\ndi data, per `id` decrescente: così l'ordinamento è stabile e un post non\npuò comparire in due pagine diverse né saltare tra una pagina e l'altra.\n\nArgs:\n    db: Sessione del database.\n    page: Numero della pagina richiesta, a partire da 1. Default 1.\n    size: Numero di post per pagina, da 1 a 100. Default 20.\n\nReturns:\n    Una `PaginaPost` con i post della pagina (`items`), il totale dei\n    post (`total`) e i valori di `page` e `size` ricevuti. Se la pagina\n    richiesta è oltre l'ultima, `items` è una lista vuota.",
+        "operationId": "get_posts_api_posts_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Numero di pagina (1-based)",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Numero di pagina (1-based)"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Elementi per pagina",
+              "default": 20,
+              "title": "Size"
+            },
+            "description": "Elementi per pagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pagina_PostOutput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "restituisce l'elenco paginato dei videogiochi",
+        "description": "Restituisce un elenco paginato dei videogiochi, in ordine alfabetico.\n\nConta tutti i giochi presenti, poi carica solo quelli della pagina\nrichiesta. L'ordine è per nome crescente e, a parità di nome, per\n`igdb_id` crescente: così l'ordinamento è stabile e un gioco non può\ncomparire in due pagine diverse né saltare tra una pagina e l'altra.\n\nArgs:\n    db: Sessione del database.\n    page: Numero della pagina richiesta, a partire da 1. Default 1.\n    size: Numero di giochi per pagina, da 1 a 100. Default 20.\n\nReturns:\n    Una `PaginaGiochi` con i giochi della pagina (`items`), il totale\n    dei giochi (`total`) e i valori di `page` e `size` ricevuti. Se la\n    pagina richiesta è oltre l'ultima, `items` è una lista vuota.",
+        "operationId": "get_games_api_games_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Numero di pagina (1-based)",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Numero di pagina (1-based)"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Elementi per pagina",
+              "default": 20,
+              "title": "Size"
+            },
+            "description": "Elementi per pagina"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pagina_VideogiocoOutput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "restituisce le statistiche aggregate della piattaforma",
+        "description": "Calcola le statistiche generali della piattaforma.\n\nConta quante righe ci sono nelle tabelle `post`, `utente` e\n`videogioco`, con tre query `COUNT` separate.\n\nArgs:\n    db: Sessione del database.\n\nReturns:\n    Uno `StatistichePiattaformaOutput` con il numero totale di post,\n    di utenti e di giochi. Se una tabella è vuota il valore è 0.",
+        "operationId": "get_stats_api_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatistichePiattaformaOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorOutput": {
+        "properties": {
+          "dettagli": {
+            "type": "string",
+            "title": "Dettagli",
+            "description": "dettagli dell'errore",
+            "example": "errore dell'esempio"
+          },
+          "codice": {
+            "type": "string",
+            "title": "Codice",
+            "description": "codice dell'errore",
+            "examples": [
+              "post_non_trovato_esempio"
+            ]
+          },
+          "messaggio": {
+            "type": "string",
+            "title": "Messaggio",
+            "description": "messaggio di errore",
+            "examples": [
+              "Il post richiesto non esiste./esempio"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "dettagli",
+          "codice",
+          "messaggio"
+        ],
+        "title": "ErrorOutput",
+        "description": "Corpo di una risposta di errore restituita dall'API.\n\nHa una forma fissa, così il client sa sempre come leggere un errore. È\nadatta a essere indicata nelle risposte documentate di FastAPI, per\nesempio con `responses={404: {\"model\": ErrorOutput}}`.\n\nAttributes:\n    dettagli: Informazioni aggiuntive sull'errore, come testo.\n    codice: Codice breve e stabile che identifica il tipo di errore\n        (per esempio `post_non_trovato`), pensato per essere letto dal\n        codice del client e non da una persona.\n    messaggio: Messaggio leggibile che spiega l'errore."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Pagina_PostOutput_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostOutput"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": " elementi pagina corrente",
+            "example": "[[Post1],[Post2]]"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "numero totale di elementi che soddisfano la ricerca su tutte le pagine",
+            "example": "2"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "numero pagina corrente",
+            "example": "2"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size",
+            "description": "dimensione richiesta della pagina, quanti elementi al massimo ci sono",
+            "example": "4"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size",
+          "pages"
+        ],
+        "title": "Pagina[PostOutput]"
+      },
+      "Pagina_VideogiocoOutput_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VideogiocoOutput"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": " elementi pagina corrente",
+            "example": "[[Post1],[Post2]]"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "numero totale di elementi che soddisfano la ricerca su tutte le pagine",
+            "example": "2"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "numero pagina corrente",
+            "example": "2"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Size",
+            "description": "dimensione richiesta della pagina, quanti elementi al massimo ci sono",
+            "example": "4"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "size",
+          "pages"
+        ],
+        "title": "Pagina[VideogiocoOutput]"
+      },
+      "PostOutput": {
+        "properties": {
+          "utente_id": {
+            "type": "integer",
+            "title": "Utente Id",
+            "description": "id dell'account che ha pubblicato il post",
+            "example": "1234"
+          },
+          "videogioco_id": {
+            "type": "integer",
+            "title": "Videogioco Id",
+            "description": "id del igdb del gioco",
+            "example": "1234"
+          },
+          "cattura_id": {
+            "type": "integer",
+            "title": "Cattura Id",
+            "description": "id della cattura ",
+            "example": "1234"
+          },
+          "descrizione": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descrizione",
+            "description": "descrizione del post compilata dall'utente prima della pubblicazione",
+            "example": "questa è la descrizione del mio esempio perfetto"
+          },
+          "post_id": {
+            "type": "integer",
+            "title": "Post Id",
+            "description": "id del post creato ad inserimento dal database",
+            "example": "1234"
+          },
+          "data_pubblicazione": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Pubblicazione",
+            "description": "data di creazione del post, creato all'inserimento dal database",
+            "example": "2004-10-19 10:23:54+02"
+          }
+        },
+        "type": "object",
+        "required": [
+          "utente_id",
+          "videogioco_id",
+          "cattura_id",
+          "post_id",
+          "data_pubblicazione"
+        ],
+        "title": "PostOutput",
+        "description": "Post restituito dall'API, in forma piatta (solo id).\n\nEstende `PostInput` (utente, gioco, cattura e descrizione) aggiungendo\nl'id del post e la data di pubblicazione, che vengono generati dal\ndatabase. Si può costruire da un oggetto ORM `Post`, grazie a\n`from_attributes` ereditato da `OrmModel`.\n\nLo schema non contiene gli oggetti collegati: autore, gioco e cattura\ncompaiono solo come id (`utente_id`, `videogioco_id`, `cattura_id`).\n\nAttributes:\n    post_id: Identificativo del post, assegnato dal database\n        all'inserimento. Nella risposta JSON compare con questo nome. In\n        ingresso si accetta sia `post_id` sia `id`: il secondo è il nome\n        dell'attributo del modello ORM `Post`.\n    data_pubblicazione: Data e ora di pubblicazione, impostate dal\n        database all'inserimento. Nella risposta JSON compaiono in\n        formato ISO 8601 con il fuso orario."
+      },
+      "StatistichePiattaformaOutput": {
+        "properties": {
+          "totale_post": {
+            "type": "integer",
+            "title": "Totale Post",
+            "description": "numero totale di post caricati sulla piattaforma",
+            "default": 0,
+            "example": "7"
+          },
+          "totale_utenti": {
+            "type": "integer",
+            "title": "Totale Utenti",
+            "description": "numero totale di utenti registrati alla piattoforma",
+            "default": 0,
+            "example": "6"
+          },
+          "totale_giochi": {
+            "type": "integer",
+            "title": "Totale Giochi",
+            "description": "numero totale di pagine dedicate ai singoli videogiochi",
+            "default": 0,
+            "example": "9"
+          }
+        },
+        "type": "object",
+        "title": "StatistichePiattaformaOutput",
+        "description": "Statistiche generali sulla piattaforma, restituite dall'API.\n\nContiene tre contatori globali, calcolati con una `COUNT` sulle tabelle\n`post`, `utente` e `videogioco` (vedi `get_stats`). Non corrisponde a una\ntabella: i valori non sono salvati ma ricavati a ogni richiesta.\n\nAttributes:\n    totale_post: Numero totale di post pubblicati. Di default 0.\n    totale_utenti: Numero totale di utenti registrati. Di default 0.\n    totale_giochi: Numero totale di videogiochi, cioè di pagine\n        dedicate ai singoli giochi. Di default 0."
+      },
+      "StatoAccount": {
+        "type": "string",
+        "enum": [
+          "ATTIVO",
+          "SOSPESO",
+          "SHADOW_BAN"
+        ],
+        "title": "StatoAccount",
+        "description": "Stato di un account utente, deciso dalla moderazione.\n\nCorrisponde al tipo ENUM `stato_account` del database e si trova nella\ncolonna `utente.stato_account`. Di default un utente nuovo è `ATTIVO`.\n\nAttributes:\n    ATTIVO: Account normale, senza restrizioni.\n    SOSPESO: Accesso bloccato; `get_current_user` risponde 403.\n    SHADOW_BAN: L'utente può continuare a usare l'app, ma i suoi\n        contenuti vengono nascosti agli altri. Per l'utente non cambia\n        nulla di visibile: `get_current_user` lo tratta come `ATTIVO`."
+      },
+      "UtenteOutput": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id",
+            "description": "id dell'account dell`utente",
+            "example": "1234"
+          },
+          "nickname": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Nickname",
+            "description": "nickname visibile globalmente nella piattaforma",
+            "example": "Esempio"
+          },
+          "biografia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Biografia",
+            "description": "biografia dell'utente visibile globalmente nella piattaforma",
+            "example": "Questo è un esempio"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar",
+            "description": "link di cloudinary all'immagine profilo del account",
+            "example": "cloudinary.com/esempio"
+          },
+          "stato_account": {
+            "$ref": "#/components/schemas/StatoAccount",
+            "description": "indica se l'account è ancora ATTIVO, SOSPESO o sotto SHADOW_BAN",
+            "default": "ATTIVO",
+            "example": "ATTIVO"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "Email",
+            "description": "email dell'account",
+            "example": "example@example.example"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "nickname",
+          "email"
+        ],
+        "title": "UtenteOutput",
+        "description": "Profilo di un utente restituito dall'API, con la sua email.\n\nEstende `UtenteInput` (id dell'account, nickname, biografia, avatar e\nstato) aggiungendo l'email, che sta nella tabella `account`. È lo schema\nusato per il profilo dell'utente autenticato, per esempio da\n`get_current_user` e dall'endpoint `me`.\n\nAttributes:\n    email: Indirizzo email dell'account, da 3 a 255 caratteri. A\n        differenza di `AccountInput`, qui non c'è il controllo sul\n        formato: l'email arriva dal database e viene solo restituita."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VideogiocoOutput": {
+        "properties": {
+          "igdb_id": {
+            "type": "integer",
+            "title": "Igdb Id",
+            "description": "id del igdb del gioco",
+            "example": "esempio"
+          },
+          "nome": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Nome",
+            "description": "nome del videogioco",
+            "example": "esempio the game"
+          },
+          "executables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executables",
+            "description": "nome/i dell'eseguibile/i del videogioco",
+            "example": "[esempio the game, esempio]"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover",
+            "description": "id di riferimento per la cover",
+            "example": "5678"
+          }
+        },
+        "type": "object",
+        "required": [
+          "igdb_id",
+          "nome"
+        ],
+        "title": "VideogiocoOutput",
+        "description": "Dati di un videogioco restituiti dall'API.\n\nHa gli stessi campi di `VideogiocoInput` (`igdb_id`, `nome`,\n`executables`, `cover`) e non ne aggiunge altri. Esiste come classe\nseparata per tenere distinti lo schema di ingresso e quello di uscita:\nse un domani le risposte dovessero avere campi diversi dagli input (per\nesempio un `cover_url` calcolato), basterà modificare solo questa\nclasse senza toccare quella di ingresso.\n\nSi può costruire direttamente da un oggetto ORM `Videogioco`, grazie a\n`from_attributes` ereditato da `OrmModel`."
+      }
+    }
+  }
+}
