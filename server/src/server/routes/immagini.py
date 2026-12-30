@@ -17,11 +17,11 @@ from server.cloudinary_adapter import (
     ImmagineCaricata,
     ImmagineNonValidaError,
     ImmaginiError,
-    ServizioImmagini,
     ServizioImmaginiTimeoutError,
     UrlImmagine,
-    get_servizio_immagini,
 )
+from server.cloudinary_service import ServizioImmagini
+from server.dependencies import get_servizio_immagini
 
 router = APIRouter(prefix="/immagini", tags=["immagini (solo prova)"])
 
@@ -52,14 +52,14 @@ def _a_http(errore: ImmaginiError) -> HTTPException:
     return HTTPException(status_code=stato, detail=str(errore))
 
 
-@router.post("", status_code=201)
-def carica(file: UploadFile, servizio: Servizio) -> ImmagineCaricata:
+@router.post("/{utente_id}", status_code=201)
+def carica(utente_id: str, file: UploadFile, servizio: Servizio) -> ImmagineCaricata:
     """Valida e carica un'immagine, restituendo `public_id` e URL."""
     # Leggo un byte in piu' del limite: basta a capire che e' troppo grande,
     # senza caricare in memoria un file enorme.
     data = file.file.read(MAX_UPLOAD_BYTES + 1)
     try:
-        return servizio.upload(data)
+        return servizio.upload(data, utente_id)
     except ImmaginiError as exc:
         raise _a_http(exc) from exc
 
