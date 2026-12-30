@@ -19,3 +19,6 @@ export const useProfile = (id: number) => {
     queryFn: () => api.getProfile(id),
   });
 };
+
+export const useGames = () =>
+  useQuery({ queryKey: ['games'], queryFn: api.getGames });

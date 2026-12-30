@@ -56,5 +56,24 @@ export const mockApi: Api = {
     await respond(null, null);
     posts = posts.filter((p) => p.post_id !== id);
   },
+  getGames: () =>
+    respond(
+      [
+        'Control',
+        'Cyberpunk 2077',
+        'Elden Ring',
+        'God of War',
+        'Hades',
+        'Hollow Knight',
+        'Red Dead Redemption 2',
+        'The Witcher 3',
+      ].map((nome, i) => ({ igdb_id: i + 1, nome })),
+      []
+    ),
+  // Finto: conferma soltanto, lo scatto non entra nella griglia
+  publishPost: async () => {
+    await new Promise((r) => setTimeout(r, 800));
+    return respond({ post_id: 999 }, { post_id: 999 });
+  },
   getStats: (scope) => respond<Stats | null>(stats[scope], null),
 };
