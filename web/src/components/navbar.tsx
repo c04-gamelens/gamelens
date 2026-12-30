@@ -4,9 +4,11 @@ import { useAuth } from '../auth';
 import { TextField } from './ui';
 import { UserMenu } from './UserMenu';
 import logoImg from '../assets/logo.png';
+import { useCarica } from './CaricaScatto';
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const carica = useCarica();
   const { pathname } = useLocation();
   const onAuthPage = pathname === '/accedi' || pathname === '/registrati';
 
@@ -28,6 +30,7 @@ export function Navbar() {
           type="button"
           className="icon-btn"
           aria-label="Carica uno scatto"
+          onClick={carica}
         >
           <Upload size={22} />
         </button>

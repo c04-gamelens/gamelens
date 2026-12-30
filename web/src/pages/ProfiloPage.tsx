@@ -9,9 +9,12 @@ import { QueryState } from '../components/QueryState';
 import { BANNER_PROFILO } from '../demo';
 import { PostCard } from './PostCard';
 import { Camera, Settings } from 'lucide-react';
+import { useCarica } from '../components/CaricaScatto';
+import { Button } from '../components/ui';
 
 function Contenuto({ utente, posts }: Profilo) {
   const { user } = useAuth();
+  const carica = useCarica();
   const [daEliminare, setDaEliminare] = useState<Post | null>(null);
   const isOwner = user?.account_id === utente.account_id;
 
@@ -30,6 +33,15 @@ function Contenuto({ utente, posts }: Profilo) {
             {posts.length} {posts.length === 1 ? 'scatto' : 'scatti'}
           </span>
         </div>
+        {isOwner && (
+          <Button
+            variant="outline"
+            className="profilo__carica"
+            onClick={carica}
+          >
+            Carica scatto
+          </Button>
+        )}
         {isOwner && (
           <Link
             to={`/utenti/${utente.account_id}/modifica`}

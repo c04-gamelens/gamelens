@@ -8,9 +8,11 @@ import { PostCard } from './PostCard';
 import { QueryState } from '../components/QueryState';
 import { Toolbar } from '../components/ToolBar';
 import { Link } from 'react-router';
+import { useCarica } from '../components/CaricaScatto';
 
 function Banner() {
   const { user } = useAuth();
+  const carica = useCarica();
   const stats = useStats(user ? 'me' : 'global');
   const labels = user
     ? ['Giochi', 'Scatti', 'Badge']
@@ -52,9 +54,9 @@ function Banner() {
       </QueryState>
       {user && (
         <nav className="banner__actions" aria-label="Azioni utente">
-          <Link to="/carica">
+          <button type="button" onClick={carica}>
             <Upload size={18} aria-hidden /> Carica
-          </Link>
+          </button>
           <Link to="/preferiti">
             <Bookmark size={18} aria-hidden /> Preferiti
           </Link>
