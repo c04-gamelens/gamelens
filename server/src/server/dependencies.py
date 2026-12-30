@@ -1,4 +1,5 @@
 import hashlib
+from functools import cache
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException, status
@@ -11,6 +12,8 @@ from .auth_provider import (
     IntegrazioneServiziEsterniService,
     IProviderAutenticazione,
 )
+from .cloudinary_adapter import CloudinaryAdapter
+from .cloudinary_service import ServizioImmagini
 from .config import settings
 from .database import get_db
 from .models import Account, Sessione, StatoAccount, TipoAccount, Utente
@@ -255,3 +258,24 @@ def get_integrazione_servizi_esterni(
     `get_provider_autenticazione`) con `app.dependency_overrides[...]`.
     """
     return IntegrazioneServiziEsterniService(provider=provider)
+
+
+# ---------------------------------------------------------------------
+# FACTORY (per Depends)
+# ---------------------------------------------------------------------
+@cache
+def get_servizio_immagini() -> ServizioImmagini:
+    """Restituisce l'istanza condivisa del servizio, con l'adapter Cloudinary.
+
+    Creata una volta sola con le credenziali di `settings`. Si usa come
+    dipendenza FastAPI: `Depends(get_servizio_immagini)`. Nei test si
+    sostituisce con `app.dependency_overrides`, restituendo un
+    `ServizioImmagini(ArchivioInMemoria())`.
+    """
+    return ServizioImmagini(
+        CloudinaryAdapter(
+            cloud_name=settings.cloudinary_cloud_name,
+            api_key=settings.cloudinary_api_key,
+            api_secret=settings.cloudinary_api_secret,
+        )
+    )
