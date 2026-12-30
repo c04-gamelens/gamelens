@@ -49,6 +49,11 @@ function Detail({ post }: { post: PostDetail }) {
                 <Link className="post__author" to={profile}>
                   {post.autore.nickname}
                 </Link>
+                <time className="post__date" dateTime={post.data_pubblicazione}>
+                  {new Date(post.data_pubblicazione).toLocaleDateString(
+                    'it-IT'
+                  )}
+                </time>
               </div>
             </div>
             <div className="post__actions">
@@ -77,9 +82,6 @@ function Detail({ post }: { post: PostDetail }) {
           </div>
 
           <h1>{post.titolo}</h1>
-          <time className="post__date" dateTime={post.data_pubblicazione}>
-            {new Date(post.data_pubblicazione).toLocaleDateString('it-IT')}
-          </time>
           {post.descrizione && <p className="post__desc">{post.descrizione}</p>}
 
           <div className="post__foot">
