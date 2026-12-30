@@ -8,10 +8,11 @@ import {
   type FormEvent,
 } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Camera, ImagePlus, LoaderCircle, UploadCloud, X } from 'lucide-react';
 import { api, type Gioco } from '../api';
 import { SelettoreGioco } from './SelettoreGioco';
 import { Button, TextField } from './ui';
+import { ImagePlus, LoaderCircle, UploadCloud, X } from 'lucide-react';
+import logoIcon from '../assets/logo-icon.png';
 
 const FORMATI = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_MB = 10;
@@ -117,7 +118,7 @@ export function ModaleCarica({ onAnnulla, onPubblicato }: Props) {
         <div className="carica__testa">
           <div className="carica__titolo-wrap">
             <span className="carica__badge-icona" aria-hidden>
-              <Camera size={20} />
+              <img src={logoIcon} alt="" className="carica__badge-logo" />
             </span>
             <div>
               <h2 id={`${id}-h`}>Carica uno scatto</h2>

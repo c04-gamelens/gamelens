@@ -1158,11 +1158,6 @@ a {
 }
 
 /* Carica scatto */
-.profilo__carica {
-  align-self: flex-end;
-  padding: 0.4rem 1rem;
-  font-size: 0.9rem;
-}
 .banner__actions button {
   display: flex;
   align-items: center;
@@ -1187,11 +1182,6 @@ a {
     radial-gradient(
       circle at 0% 0%,
       color-mix(in srgb, var(--color-games) 12%, transparent),
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at 100% 100%,
-      color-mix(in srgb, var(--color-shots) 10%, transparent),
       transparent 45%
     ),
     var(--color-bg);
@@ -1247,19 +1237,17 @@ a {
 .carica__badge-icona {
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
   flex-shrink: 0;
-  border-radius: 12px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-games) 32%, transparent),
-    color-mix(in srgb, var(--color-shots) 22%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--color-games) 50%, transparent);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-games) 22%, transparent);
-  color: var(--color-text);
 }
+
+.carica__badge-logo {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+  filter: invert(1) brightness(1.5);
+  mix-blend-mode: screen;
+}
+
 .carica__testa h2 {
   margin: 0;
   font-size: 1.25rem;
