@@ -62,6 +62,7 @@ class Settings:
     database_url: str = _require("DATABASE_URL")
     twitch_client_id: str = _require("IGDB_CLIENT_ID")
     twitch_client_secret: str = _require("IGDB_CLIENT_SECRET")
+
     cloudinary_cloud_name: str = _require("CLOUDINARY_CLOUD_NAME")
     cloudinary_api_key: str = _require("CLOUDINARY_API_KEY")
     cloudinary_api_secret: str = _require("CLOUDINARY_API_SECRET")
