@@ -427,6 +427,8 @@ class CloudinaryAdapter(ArchivioImmagini):
         with _traduci_errori("il caricamento"):
             risultato = cloudinary.uploader.upload(
                 data,
+                asset_folder=CARTELLA_DEFAULT,
+                public_id_prefix=CARTELLA_DEFAULT,
                 allowed_formats=FORMATI_CLOUDINARY,
                 resource_type="image",
                 timeout=self._timeout,
