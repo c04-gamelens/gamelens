@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { USE_MOCK, type Post } from '../api';
 import { giocoDemo } from '../demo';
-import { Link } from 'react-router';
 
 type Props = { post: Post; to?: string };
 
