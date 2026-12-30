@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { ProfiloPubblico } from '../api';
 import { Avatar } from './Avatar';
 import { Button, TextField } from './ui';
+import { Pencil } from 'lucide-react';
 
 type Props = { utente: ProfiloPubblico; onClose: () => void };
 
@@ -23,12 +24,15 @@ export function ModificaProfilo({ utente, onClose }: Props) {
 
         <div className="mp-grid">
           <div className="mp-avatar-col">
-            <Avatar name={utente.nickname} src={utente.avatar} />
             <label
               htmlFor={fileId}
-              className="gl-btn gl-btn--primary mp-file-btn"
+              className="mp-avatar-upload"
+              aria-label="Modifica immagine del profilo"
             >
-              Modifica immagine del profilo
+              <Avatar name={utente.nickname} src={utente.avatar} />
+              <span className="mp-avatar-upload__overlay" aria-hidden>
+                <Pencil size={24} />
+              </span>
             </label>
             <input
               id={fileId}
