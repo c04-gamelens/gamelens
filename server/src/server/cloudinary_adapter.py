@@ -25,7 +25,6 @@ from abc import ABC, abstractmethod
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from functools import cache
 from io import BytesIO
 from typing import Any
 
@@ -34,7 +33,6 @@ import urllib3
 from cloudinary import CloudinaryImage
 from PIL import Image, UnidentifiedImageError
 
-from .config import settings
 from .models import FormatoImmagine
 
 logger = logging.getLogger(__name__)
@@ -135,6 +133,8 @@ class ImmagineCaricata:
     url: str
     formato: FormatoImmagine
     dimensione: int
+    width: int
+    height: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,11 +229,6 @@ def valida_immagine(data: bytes) -> FormatoImmagine:
     possono falsificare. Poi Pillow decodifica l'immagine per verificare che
     sia integra, abbia lo stesso formato e una risoluzione ragionevole.
 
-    L'analisi con Pillow e' un lavoro di CPU (da qualche decina a qualche
-    centinaio di millisecondi per i file piu' grandi): va bene in un
-    endpoint FastAPI sincrono, che gira in un thread separato, ma non in uno
-    `async def` senza `run_in_threadpool`.
-
     Args:
         data: Contenuto del file.
 
@@ -276,7 +271,7 @@ class ArchivioImmagini(ABC):
     """
 
     @abstractmethod
-    def upload(self, data: bytes) -> ImmagineCaricata:
+    def upload(self, data: bytes, cartella_utente: str) -> ImmagineCaricata:
         """Salva un'immagine gia' validata e ne restituisce i dati.
 
         Args:
@@ -405,15 +400,17 @@ class CloudinaryAdapter(ArchivioImmagini):
             "cloud_name": cloud_name,
             "api_key": api_key,
             "api_secret": api_secret,
+            "asset_cartella": cartella,
             "secure": True,
             **(opzioni_sdk or {}),
         }
 
-    def upload(self, data: bytes) -> ImmagineCaricata:
+    def upload(self, data: bytes, cartella_utente: str) -> ImmagineCaricata:
         """Carica l'immagine su Cloudinary e ne restituisce i dati.
 
         Args:
             data: Contenuto del file, gia' validato.
+            cartella_utente: id_utente necessario per creare la cartella specifica dell'utente
 
         Returns:
             Un `ImmagineCaricata` con `public_id`, URL HTTPS (`secure_url`),
@@ -427,8 +424,8 @@ class CloudinaryAdapter(ArchivioImmagini):
         with _traduci_errori("il caricamento"):
             risultato = cloudinary.uploader.upload(
                 data,
-                asset_folder=CARTELLA_DEFAULT,
-                public_id_prefix=CARTELLA_DEFAULT,
+                asset_folder=f"{cartella_utente}/{self._cartella}/",
+                public_id_prefix=self._cartella,
                 allowed_formats=FORMATI_CLOUDINARY,
                 resource_type="image",
                 timeout=self._timeout,
@@ -487,7 +484,7 @@ class CloudinaryAdapter(ArchivioImmagini):
         logger.error("Esito inatteso dalla cancellazione di %s: %r", public_id, esito)
         raise ServizioImmaginiError("Esito inatteso dalla cancellazione")
 
-    def _a_immagine_caricata(self, risultato: dict[str, Any]) -> ImmagineCaricata:
+    def _a_immagine_caricata(self, risultato: dict[str, str | int]) -> ImmagineCaricata:
         """Converte la risposta di un upload nel tipo del progetto.
 
         Se la risposta e' incompleta il file potrebbe essere stato comunque
@@ -497,15 +494,20 @@ class CloudinaryAdapter(ArchivioImmagini):
             ServizioImmaginiError: Se mancano URL HTTPS, `public_id`,
                 formato riconosciuto o dimensione.
         """
+
         url = risultato.get("secure_url")
         pid = risultato.get("public_id")
         formato = _FORMATI_DA_CLOUDINARY.get(str(risultato.get("format", "")).lower())
+        w = risultato.get("width")
+        h = risultato.get("height")
         byte = risultato.get("bytes")
 
         if not (
             isinstance(url, str)
             and url.startswith("https://")
             and isinstance(pid, str)
+            and isinstance(w, int)
+            and isinstance(h, int)
             and pid
             and formato is not None
             and isinstance(byte, int)
@@ -518,8 +520,9 @@ class CloudinaryAdapter(ArchivioImmagini):
                 except ImmaginiError:
                     logger.exception("Impossibile cancellare l'immagine orfana %s", pid)
             raise ServizioImmaginiError("Risposta di Cloudinary incompleta")
-
-        return ImmagineCaricata(public_id=pid, url=url, formato=formato, dimensione=byte)
+        return ImmagineCaricata(
+            public_id=pid, url=url, formato=formato, dimensione=byte, width=w, height=h
+        )
 
 
 # ---------------------------------------------------------------------
@@ -539,16 +542,18 @@ class ArchivioInMemoria(ArchivioImmagini):
         """Crea un archivio vuoto."""
         self.file: dict[str, bytes] = {}
 
-    def upload(self, data: bytes) -> ImmagineCaricata:
+    def upload(self, data: bytes, cartella_utente: str) -> ImmagineCaricata:
         """Salva i byte in memoria e restituisce dati simili a quelli reali."""
         formato = _rileva_formato(data)
         public_id = f"{CARTELLA_DEFAULT}/{uuid.uuid4().hex}"
         self.file[public_id] = data
         return ImmagineCaricata(
             public_id=public_id,
-            url=f"https://immagini.test/{public_id}",
+            url=f"https://immagini.test/{cartella_utente}/{public_id}",
             formato=formato,
             dimensione=len(data),
+            width=512,
+            height=512,
         )
 
     def get_urls(self, public_id: str) -> UrlImmagine:
@@ -559,120 +564,3 @@ class ArchivioInMemoria(ArchivioImmagini):
     def delete(self, public_id: str) -> bool:
         """Rimuove il file; `False` se non c'era."""
         return self.file.pop(public_id, None) is not None
-
-
-# ---------------------------------------------------------------------
-# CLIENT: il servizio usato dagli endpoint
-# ---------------------------------------------------------------------
-class ServizioImmagini:
-    """Servizio usato dagli endpoint per caricare, leggere e cancellare immagini.
-
-    Aggiunge ai servizi di un `ArchivioImmagini` cio' che non dipende dal
-    fornitore: la validazione dei file e dei `public_id`, e la cancellazione
-    "silenziosa" per ripulire dopo un errore.
-    """
-
-    def __init__(self, archivio: ArchivioImmagini) -> None:
-        """Memorizza l'archivio a cui delegare.
-
-        Args:
-            archivio: Implementazione di `ArchivioImmagini` da usare.
-        """
-        self._archivio = archivio
-
-    def upload(self, data: bytes) -> ImmagineCaricata:
-        """Valida un file e lo salva nell'archivio.
-
-        Il caricamento avviene *prima* di qualsiasi scrittura nel database:
-        se fallisce, non resta nulla da annullare. Se invece e' il salvataggio
-        successivo nel database a fallire, il chiamante deve cancellare
-        l'immagine con `delete_quietly`.
-
-        Args:
-            data: Contenuto del file (PNG, JPEG o WEBP, fino a 20 MB).
-
-        Returns:
-            Un `ImmagineCaricata` con `public_id`, URL HTTPS, formato e
-            dimensione.
-
-        Raises:
-            ImmagineNonValidaError: Se il file e' vuoto, corrotto o non
-                leggibile.
-            FileTroppoGrandeError: Se supera il limite di dimensione o di
-                risoluzione.
-            FormatoNonSupportatoError: Se il formato non e' ammesso.
-            ServizioImmaginiTimeoutError: Se l'archivio non risponde in tempo.
-            ServizioImmaginiError: Per ogni altro errore dell'archivio.
-        """
-        valida_immagine(data)
-        return self._archivio.upload(data)
-
-    def get_urls(self, public_id: str) -> UrlImmagine:
-        """Restituisce gli URL dell'originale e della miniatura.
-
-        Args:
-            public_id: Identificativo dell'immagine.
-
-        Returns:
-            Un `UrlImmagine` con URL HTTPS di originale e miniatura.
-
-        Raises:
-            ImmagineNonValidaError: Se il `public_id` non e' valido.
-        """
-        _verifica_public_id(public_id)
-        return self._archivio.get_urls(public_id)
-
-    def delete(self, public_id: str) -> bool:
-        """Rimuove un'immagine dall'archivio. L'operazione e' idempotente.
-
-        Args:
-            public_id: Identificativo dell'immagine da rimuovere.
-
-        Returns:
-            `True` se l'immagine e' stata rimossa, `False` se non esisteva
-            gia' piu'.
-
-        Raises:
-            ImmagineNonValidaError: Se il `public_id` non e' valido.
-            ServizioImmaginiTimeoutError: Se l'archivio non risponde in tempo.
-            ServizioImmaginiError: Per ogni altro errore dell'archivio.
-        """
-        _verifica_public_id(public_id)
-        return self._archivio.delete(public_id)
-
-    def delete_quietly(self, public_id: str) -> None:
-        """Prova a cancellare un'immagine senza mai sollevare errori.
-
-        Serve per ripulire dopo un fallimento (per esempio un salvataggio nel
-        database andato male), quando non si vuole mascherare l'errore
-        originale con un secondo errore. Se anche la cancellazione fallisce,
-        l'errore viene solo scritto nel log.
-
-        Args:
-            public_id: Identificativo dell'immagine da rimuovere.
-        """
-        try:
-            self.delete(public_id)
-        except ImmaginiError:
-            logger.exception("Impossibile cancellare l'immagine orfana %s", public_id)
-
-
-# ---------------------------------------------------------------------
-# FACTORY (per Depends)
-# ---------------------------------------------------------------------
-@cache
-def get_servizio_immagini() -> ServizioImmagini:
-    """Restituisce l'istanza condivisa del servizio, con l'adapter Cloudinary.
-
-    Creata una volta sola con le credenziali di `settings`. Si usa come
-    dipendenza FastAPI: `Depends(get_servizio_immagini)`. Nei test si
-    sostituisce con `app.dependency_overrides`, restituendo un
-    `ServizioImmagini(ArchivioInMemoria())`.
-    """
-    return ServizioImmagini(
-        CloudinaryAdapter(
-            cloud_name=settings.cloudinary_cloud_name,
-            api_key=settings.cloudinary_api_key,
-            api_secret=settings.cloudinary_api_secret,
-        )
-    )
