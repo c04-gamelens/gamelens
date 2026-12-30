@@ -19,6 +19,7 @@ Variabili d'ambiente richieste (da aggiungere a `Settings`):
 """
 
 import logging
+import re
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Generator
@@ -83,6 +84,11 @@ _FORMATI_DA_CLOUDINARY = {
     "jpeg": FormatoImmagine.JPG,
     "webp": FormatoImmagine.WEBP,
 }
+
+
+# Un public_id valido: segmenti di lettere, cifre, "_" e "-" separati da "/".
+# Esclude ".." , "?", "#" e altri caratteri che altererebbero un URL.
+_PUBLIC_ID_RE = re.compile(r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*")
 
 
 # ---------------------------------------------------------------------
@@ -244,6 +250,16 @@ def valida_immagine(data: bytes) -> FormatoImmagine:
     formato = _rileva_formato(data)
     _verifica_contenuto(data, formato)
     return formato
+
+
+def _verifica_public_id(public_id: str) -> None:
+    """Rifiuta i `public_id` con caratteri che altererebbero l'URL.
+
+    Raises:
+        ImmagineNonValidaError: Se il `public_id` non ha il formato atteso.
+    """
+    if not _PUBLIC_ID_RE.fullmatch(public_id):
+        raise ImmagineNonValidaError("public_id non valido")
 
 
 # ---------------------------------------------------------------------
@@ -601,6 +617,7 @@ class ServizioImmagini:
         Raises:
             ImmagineNonValidaError: Se il `public_id` non e' valido.
         """
+        _verifica_public_id(public_id)
         return self._archivio.get_urls(public_id)
 
     def delete(self, public_id: str) -> bool:
@@ -618,6 +635,7 @@ class ServizioImmagini:
             ServizioImmaginiTimeoutError: Se l'archivio non risponde in tempo.
             ServizioImmaginiError: Per ogni altro errore dell'archivio.
         """
+        _verifica_public_id(public_id)
         return self._archivio.delete(public_id)
 
     def delete_quietly(self, public_id: str) -> None:
