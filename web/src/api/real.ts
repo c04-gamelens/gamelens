@@ -1,6 +1,6 @@
 import { mockApi } from './mock';
 import type { components } from './schema';
-import type { Api, PostPage, User } from './types';
+import type { Api, PostPage, User, PostDetail } from './types';
 
 class ApiError extends Error {
   readonly status: number;
@@ -29,6 +29,7 @@ async function http<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const realApi: Api = {
+  getPost: (id) => http<PostDetail>(`/api/posts/${id}`), // percorso da confermare col backend
   getMe: async () => {
     try {
       return await http<User>('/api/auth/me');
