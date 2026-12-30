@@ -34,7 +34,7 @@ import urllib3
 from cloudinary import CloudinaryImage
 from PIL import Image, UnidentifiedImageError
 
-from .config import settings  # adatta il percorso a dove si trova `settings`
+from .config import settings
 from .models import FormatoImmagine
 
 logger = logging.getLogger(__name__)
@@ -60,8 +60,7 @@ CARTELLA_DEFAULT = "catture"
 # Formati accettati da Cloudinary: controllo in piu' lato servizio
 FORMATI_CLOUDINARY = ["png", "jpg", "webp"]
 
-# Miniatura: lato massimo 400 px, proporzioni mantenute, qualita' e formato
-# scelti da Cloudinary
+# Miniatura: lato massimo 512 px, proporzioni mantenute, qualita' e formato scelti da Cloudinary
 MINIATURA = {
     "width": 512,
     "height": 512,
