@@ -16,9 +16,36 @@ const giochi = [
   [620, 'Portal 2'],
 ] as const;
 
-export function giocoDemo(n: number) {
-  const [id, nome] = giochi[(n - 1) % giochi.length];
-  return { nome, src: `${CDN}/${id}/header.jpg` };
+const file = import.meta.glob<string>('./assets/demo/*/*.{png,jpg,jpeg,webp}', {
+  eager: true,
+  import: 'default',
+});
+type Area = 'home' | 'profilo';
+
+const isBanner = (percorso: string) => /\/banner\.\w+$/.test(percorso);
+const percorsi = (area: Area) =>
+  Object.keys(file)
+    .filter((p) => p.startsWith(`./assets/demo/${area}/`))
+    .sort();
+const scatti = (area: Area) =>
+  percorsi(area)
+    .filter((p) => !isBanner(p))
+    .map((p) => file[p]);
+const banner = (area: Area, riserva: number) =>
+  file[percorsi(area).find(isBanner) ?? ''] ??
+  `${CDN}/${riserva}/library_hero.jpg`;
+
+export function giocoDemo(postId: number) {
+  const area: Area = postId <= 100 ? 'profilo' : 'home';
+  const meta = giochi.length / 2;
+  const inizio = area === 'home' ? 0 : meta;
+  const [id, nome] = giochi[inizio + ((postId - 1) % meta)];
+  const tue = scatti(area);
+  const src = tue.length
+    ? tue[(postId - 1) % tue.length]
+    : `${CDN}/${id}/header.jpg`;
+  return { nome, src };
 }
 
-export const BANNER_IMG = `${CDN}/1245620/library_hero.jpg`;
+export const BANNER_IMG = banner('home', 1245620);
+export const BANNER_PROFILO = banner('profilo', 1174180);

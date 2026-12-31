@@ -43,6 +43,10 @@ export const realApi: Api = {
   },
   getPosts: async () =>
     (await http<PostPage>('/api/posts?page=1&size=24')).items,
+  getProfile: (id) => mockApi.getProfile(id),
+  deletePost: (id) => mockApi.deletePost(id),
+  getGames: () => mockApi.getGames(),
+  publishPost: (scatto) => mockApi.publishPost(scatto),
   getStats: async (scope) => {
     if (scope === 'me') return mockApi.getStats('me'); // non esiste ancora nel backend
     const s =
