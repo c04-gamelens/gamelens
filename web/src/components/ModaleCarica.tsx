@@ -15,7 +15,7 @@ import { ImagePlus, LoaderCircle, UploadCloud, X } from 'lucide-react';
 import logoIcon from '../assets/logo-icon.png';
 
 const FORMATI = ['image/png', 'image/jpeg', 'image/webp'];
-const MAX_MB = 10;
+const MAX_MB = 20;
 
 type Errori = {
   immagine?: string;

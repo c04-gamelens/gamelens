@@ -4,7 +4,8 @@
     {
       "label": "server: dev",
       "type": "shell",
-      "command": "flatpak-spawn --host bash -l -c 'cd \"$1\" && uv run uvicorn main:app --reload --port 8000' _ \"${workspaceFolder}/server\"",
+      "command": "uv run uvicorn main:app --reload --port 8000",
+      "options": { "cwd": "${workspaceFolder}/server" },
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "group": "dev", "panel": "dedicated" }
@@ -12,7 +13,8 @@
     {
       "label": "web: dev",
       "type": "shell",
-      "command": "flatpak-spawn --host bash -l -c 'export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && cd \"$1\" && npm run dev' _ \"${workspaceFolder}/web\"",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/web" },
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "group": "dev", "panel": "dedicated" }
