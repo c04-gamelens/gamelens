@@ -483,10 +483,166 @@
           }
         }
       }
+    },
+    "/immagini/{utente_id}": {
+      "post": {
+        "tags": [
+          "immagini (solo prova)"
+        ],
+        "summary": "Carica",
+        "description": "Valida e carica un'immagine, restituendo `public_id` e URL.",
+        "operationId": "carica_immagini__utente_id__post",
+        "parameters": [
+          {
+            "name": "utente_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Utente Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_carica_immagini__utente_id__post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImmagineCaricata"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/immagini/{public_id}": {
+      "get": {
+        "tags": [
+          "immagini (solo prova)"
+        ],
+        "summary": "Recupera",
+        "description": "Restituisce gli URL dell'originale e della miniatura.",
+        "operationId": "recupera_immagini__public_id__get",
+        "parameters": [
+          {
+            "name": "public_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Public Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlImmagine"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "immagini (solo prova)"
+        ],
+        "summary": "Elimina",
+        "description": "Cancella un'immagine; `rimossa` e' `False` se non esisteva piu'.",
+        "operationId": "elimina_immagini__public_id__delete",
+        "parameters": [
+          {
+            "name": "public_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Public Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Elimina Immagini  Public Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_carica_immagini__utente_id__post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_carica_immagini__utente_id__post"
+      },
       "ErrorOutput": {
         "properties": {
           "dettagli": {
@@ -521,6 +677,16 @@
         "title": "ErrorOutput",
         "description": "Corpo di una risposta di errore restituita dall'API.\n\nHa una forma fissa, così il client sa sempre come leggere un errore. È\nadatta a essere indicata nelle risposte documentate di FastAPI, per\nesempio con `responses={404: {\"model\": ErrorOutput}}`.\n\nAttributes:\n    dettagli: Informazioni aggiuntive sull'errore, come testo.\n    codice: Codice breve e stabile che identifica il tipo di errore\n        (per esempio `post_non_trovato`), pensato per essere letto dal\n        codice del client e non da una persona.\n    messaggio: Messaggio leggibile che spiega l'errore."
       },
+      "FormatoImmagine": {
+        "type": "string",
+        "enum": [
+          "PNG",
+          "JPG",
+          "WEBP"
+        ],
+        "title": "FormatoImmagine",
+        "description": "Formato del file di una cattura (screenshot).\n\nCorrisponde al tipo ENUM `formato_immagine` del database e si trova\nnella colonna `cattura.formato_immagine`. Il valore arriva da Cloudinary\n(campo `format` della risposta di upload), che lo restituisce in\nminuscolo: prima di salvarlo va convertito in maiuscolo.\n\nAttributes:\n    PNG: Immagine PNG, senza perdita di qualità.\n    JPG: Immagine JPEG, compressa con perdita.\n    WEBP: Immagine WebP, formato moderno più leggero."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -533,6 +699,44 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImmagineCaricata": {
+        "properties": {
+          "public_id": {
+            "type": "string",
+            "title": "Public Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "formato": {
+            "$ref": "#/components/schemas/FormatoImmagine"
+          },
+          "dimensione": {
+            "type": "integer",
+            "title": "Dimensione"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "public_id",
+          "url",
+          "formato",
+          "dimensione",
+          "width",
+          "height"
+        ],
+        "title": "ImmagineCaricata",
+        "description": "Esito di un caricamento riuscito.\n\nAttributes:\n    public_id: Identificativo dell'immagine nell'archivio.\n    url: URL HTTPS dell'immagine originale.\n    formato: Formato rilevato dal contenuto del file.\n    dimensione: Dimensione del file in byte."
       },
       "Pagina_PostOutput_": {
         "properties": {
@@ -725,6 +929,25 @@
         ],
         "title": "StatoAccount",
         "description": "Stato di un account utente, deciso dalla moderazione.\n\nCorrisponde al tipo ENUM `stato_account` del database e si trova nella\ncolonna `utente.stato_account`. Di default un utente nuovo è `ATTIVO`.\n\nAttributes:\n    ATTIVO: Account normale, senza restrizioni.\n    SOSPESO: Accesso bloccato; `get_current_user` risponde 403.\n    SHADOW_BAN: L'utente può continuare a usare l'app, ma i suoi\n        contenuti vengono nascosti agli altri. Per l'utente non cambia\n        nulla di visibile: `get_current_user` lo tratta come `ATTIVO`."
+      },
+      "UrlImmagine": {
+        "properties": {
+          "originale": {
+            "type": "string",
+            "title": "Originale"
+          },
+          "miniatura": {
+            "type": "string",
+            "title": "Miniatura"
+          }
+        },
+        "type": "object",
+        "required": [
+          "originale",
+          "miniatura"
+        ],
+        "title": "UrlImmagine",
+        "description": "URL di un'immagine gia' caricata.\n\nAttributes:\n    originale: URL HTTPS dell'immagine originale.\n    miniatura: URL HTTPS della miniatura."
       },
       "UtenteOutput": {
         "properties": {

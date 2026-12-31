@@ -55,12 +55,18 @@ CREATE TABLE videogioco (
     cover       VARCHAR(100)                              -- IGDB: cover.image_id
 );
 
+-- ---------------------------------------------------------------------
+-- CATTURA/AVATAR
+-- ---------------------------------------------------------------------
 CREATE TABLE cattura (
     id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     formato_immagine      formato_immagine  NOT NULL,                 -- Cloudinary: format (png, jpg, webp)
     dimensione            BIGINT            NOT NULL CHECK (dimensione > 0),  -- Cloudinary: bytes
     cloudinary_public_id  VARCHAR(255)      NOT NULL UNIQUE,          -- Cloudinary: public_id (percorsofile)
     cloudinary_url        TEXT              NOT NULL                  -- Cloudinary: secure_url
+    url_miniatura         TEXT                  NULL                  -- url miniatura
+    altezza_immagine      INT               NOT NULL CHECK (dimensione > 0),  -- Cloudinary: height
+    larghezza_immagine    INT               NOT NULL CHECK (dimensione > 0),  -- Cloudinary: witdh
 );
 CREATE INDEX ix_cattura ON cattura (id);
 
