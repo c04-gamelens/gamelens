@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Bookmark, ImageIcon, Upload } from 'lucide-react';
-import { usePosts, useStats, type Post } from '../api';
+import { usePosts, useStats } from '../api';
+import { continuation } from '../continuation';
 import { useAuth } from '../auth';
 import { BANNER_IMG } from '../demo';
 import { Avatar } from '../components/Avatar';
@@ -68,12 +69,6 @@ function Banner() {
       )}
     </section>
   );
-}
-
-// Il feed riparte dal post successivo a quello aperto
-function continuation(list: Post[], openId: number): Post[] {
-  const i = list.findIndex((p) => p.post_id === openId);
-  return i === -1 ? list : [...list.slice(i + 1), ...list.slice(0, i)];
 }
 
 export function HomePage() {

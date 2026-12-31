@@ -9,9 +9,14 @@ import { QueryState } from '../components/QueryState';
 import { BANNER_PROFILO } from '../demo';
 import { PostCard } from './PostCard';
 import { Camera, Settings } from 'lucide-react';
+import { PostDetailView } from '../components/PostDetailView';
+import { continuation } from '../continuation';
 
 function Contenuto({ utente, posts }: Profilo) {
   const { user } = useAuth();
+  const { postId } = useParams();
+  const openId = postId === undefined ? null : Number(postId);
+  const griglia = openId === null ? posts : continuation(posts, openId);
   const [daEliminare, setDaEliminare] = useState<Post | null>(null);
   const isOwner = user?.account_id === utente.account_id;
 
@@ -42,6 +47,12 @@ function Contenuto({ utente, posts }: Profilo) {
       </header>
 
       <section className="container" aria-label="Post pubblicati">
+        {openId !== null && (
+          <PostDetailView
+            postId={openId}
+            closeTo={`/utenti/${utente.account_id}`}
+          />
+        )}
         {posts.length === 0 ? (
           <p className="gl-state">
             {isOwner
@@ -50,9 +61,12 @@ function Contenuto({ utente, posts }: Profilo) {
           </p>
         ) : (
           <div className="grid">
-            {posts.map((p) => (
+            {griglia.map((p) => (
               <div key={p.post_id} className="post-item">
-                <PostCard post={p} to={`/post/${p.post_id}`} />
+                <PostCard
+                  post={p}
+                  to={`/utenti/${utente.account_id}/post/${p.post_id}`}
+                />
                 {isOwner && (
                   <div className="post-item__azioni">
                     <Link
