@@ -1,13 +1,14 @@
 import type { CSSProperties } from 'react';
 import { Bookmark, ImageIcon, Upload } from 'lucide-react';
-import { usePosts, useStats } from '../api';
+import { usePosts, useStats, type Post } from '../api';
 import { useAuth } from '../auth';
 import { BANNER_IMG } from '../demo';
 import { Avatar } from '../components/Avatar';
 import { PostCard } from './PostCard';
+import { PostDetailView } from '../components/PostDetailView';
 import { QueryState } from '../components/QueryState';
 import { Toolbar } from '../components/ToolBar';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 
 function Banner() {
   const { user } = useAuth();
@@ -67,17 +68,27 @@ function Banner() {
   );
 }
 
+// Il feed riparte dal post successivo a quello aperto
+function continuation(list: Post[], openId: number): Post[] {
+  const i = list.findIndex((p) => p.post_id === openId);
+  return i === -1 ? list : [...list.slice(i + 1), ...list.slice(0, i)];
+}
+
 export function HomePage() {
   const posts = usePosts();
+  const { id } = useParams();
+  const openId = id === undefined ? null : Number(id);
+
   return (
     <main className="home">
       <Banner />
       <div className="container">
         <Toolbar />
+        {openId !== null && <PostDetailView postId={openId} />}
         <QueryState query={posts} emptyText="Nessun post, per ora.">
-          {(list) => (
+          {(all) => (
             <div className="grid">
-              {list.map((p) => (
+              {(openId === null ? all : continuation(all, openId)).map((p) => (
                 <PostCard key={p.post_id} post={p} />
               ))}
             </div>
