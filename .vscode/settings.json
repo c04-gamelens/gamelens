@@ -1,5 +1,4 @@
 {
-  "terminal.integrated.defaultProfile.linux": "bash",
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
 
