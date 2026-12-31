@@ -19,7 +19,7 @@ function Capture({ post }: { post: PostDetail }) {
   );
 }
 
-function Detail({ post }: { post: PostDetail }) {
+function Detail({ post, closeTo }: { post: PostDetail; closeTo: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [saved, setSaved] = useState(false);
   const profile = `/utenti/${post.autore.account_id}`;
@@ -70,7 +70,11 @@ function Detail({ post }: { post: PostDetail }) {
               <button type="button" className="icon-btn" aria-label="Condividi">
                 <Share2 size={26} aria-hidden />
               </button>
-              <Link className="icon-btn" to="/" aria-label="Chiudi il post">
+              <Link
+                className="icon-btn"
+                to={closeTo}
+                aria-label="Chiudi il post"
+              >
                 <X size={26} aria-hidden />
               </Link>
             </div>
@@ -119,7 +123,9 @@ function Detail({ post }: { post: PostDetail }) {
   );
 }
 
-export function PostDetailView({ postId }: { postId: number }) {
+type Props = { postId: number; closeTo?: string };
+
+export function PostDetailView({ postId, closeTo = '/' }: Props) {
   const query = usePost(postId);
   const section = useRef<HTMLElement>(null);
 
@@ -137,7 +143,7 @@ export function PostDetailView({ postId }: { postId: number }) {
       {(notFound || !query.data) && (
         <Link
           className="icon-btn post-open__close"
-          to="/"
+          to={closeTo}
           aria-label="Chiudi il post"
         >
           <X size={24} />
@@ -163,7 +169,7 @@ export function PostDetailView({ postId }: { postId: number }) {
           </button>
         </div>
       ) : (
-        <Detail key={query.data.post_id} post={query.data} />
+        <Detail key={query.data.post_id} post={query.data} closeTo={closeTo} />
       )}
     </section>
   );

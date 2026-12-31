@@ -49,21 +49,47 @@ const postHome: Post[] = Array.from({ length: 12 }, (_, i) => ({
   data_pubblicazione: '2026-12-03T10:00:00Z',
 }));
 // Stessi titolo, gioco e immagine della card, così il dettaglio corrisponde
-const details: PostDetail[] = posts.map((p, i) => {
-  const demo = giocoDemo(p.post_id);
-  return {
-    post_id: p.post_id,
-    titolo: demo?.nome ?? `Post ${p.post_id}`,
-    descrizione: descrizioni[i],
-    data_pubblicazione: p.data_pubblicazione,
-    cloudinary_url: demo?.src ?? null,
-    autore: { account_id: p.utente_id, nickname: 'Utente_105' },
-    videogioco: {
-      videogioco_id: p.videogioco_id,
-      nome: demo?.nome ?? 'Gioco di esempio',
-    },
-  };
-});
+const GIOCHI = [
+  'Control',
+  'Cyberpunk 2077',
+  'Elden Ring',
+  'God of War',
+  'Hades',
+  'Hollow Knight',
+  'Red Dead Redemption 2',
+  'The Witcher 3',
+].map((nome, i) => ({ igdb_id: i + 1, nome }));
+
+// Il dettaglio si ricava dagli stessi dati delle card, così corrisponde
+let pubblicato: PostDetail | null = null;
+
+function trovaDettaglio(id: number): PostDetail | null {
+  if (pubblicato?.post_id === id) return pubblicato;
+  const viewer = loggedIn ? fakeUser : null;
+  for (const accountId of [1, 2, 3, 4]) {
+    const profilo = trovaProfilo(accountId, viewer, posts);
+    const p = [
+      ...(profilo?.posts ?? []),
+      ...postHome.filter((h) => h.utente_id === accountId),
+    ].find((x) => x.post_id === id);
+    if (!profilo || !p) continue;
+    const demo = giocoDemo(p.post_id);
+    const mio = accountId === fakeUser.account_id;
+    return {
+      post_id: p.post_id,
+      titolo: (mio ? demo?.nome : p.descrizione) ?? `Post ${p.post_id}`,
+      descrizione: descrizioni[p.post_id - 1] ?? null,
+      data_pubblicazione: p.data_pubblicazione,
+      cloudinary_url: demo?.src ?? null,
+      autore: { account_id: accountId, nickname: profilo.utente.nickname },
+      videogioco: {
+        videogioco_id: p.videogioco_id,
+        nome: demo?.nome ?? 'Gioco di esempio',
+      },
+    };
+  }
+  return null;
+}
 
 const stats: Record<StatsScope, Stats> = {
   global: { games: 126, shots: 769, badges: 420 },
@@ -80,7 +106,7 @@ async function respond<T>(data: T, empty: T): Promise<T> {
 export const mockApi: Api = {
   getPost: async (id) => {
     await respond(null, null); // stessi ritardi ed errori simulati degli altri dati
-    const post = details.find((p) => p.post_id === id);
+    const post = trovaDettaglio(id);
     if (!post) throw new ApiError(404);
     return post;
   },
@@ -97,24 +123,25 @@ export const mockApi: Api = {
     await respond(null, null);
     posts = posts.filter((p) => p.post_id !== id);
   },
-  getGames: () =>
-    respond(
-      [
-        'Control',
-        'Cyberpunk 2077',
-        'Elden Ring',
-        'God of War',
-        'Hades',
-        'Hollow Knight',
-        'Red Dead Redemption 2',
-        'The Witcher 3',
-      ].map((nome, i) => ({ igdb_id: i + 1, nome })),
-      []
-    ),
-  // Finto: conferma soltanto, lo scatto non entra nella griglia
-  publishPost: async () => {
+  getGames: () => respond(GIOCHI, []),
+  // Finto: lo scatto si apre nel dettaglio ma non entra nella griglia
+  publishPost: async (scatto) => {
     await new Promise((r) => setTimeout(r, 800));
-    return respond({ post_id: 999 }, { post_id: 999 });
+    await respond(null, null);
+    pubblicato = {
+      post_id: 999,
+      titolo: scatto.titolo,
+      descrizione: scatto.descrizione || null,
+      data_pubblicazione: new Date().toISOString(),
+      cloudinary_url: URL.createObjectURL(scatto.immagine),
+      autore: { account_id: 1, nickname: fakeUser.nickname },
+      videogioco: {
+        videogioco_id: scatto.videogioco_id,
+        nome:
+          GIOCHI.find((g) => g.igdb_id === scatto.videogioco_id)?.nome ?? '',
+      },
+    };
+    return { post_id: 999 };
   },
   getStats: (scope) => respond<Stats | null>(stats[scope], null),
 };
