@@ -1,3 +1,4 @@
+import { trovaProfilo } from './mockProfilo';
 import { giocoDemo } from '../demo';
 import { ApiError } from './http';
 import type { Api, Post, PostDetail, Stats, StatsScope, User } from './types';
@@ -30,7 +31,7 @@ const descrizioni = [
   'Chell torna nei laboratori Aperture e affronta GLaDOS risolvendo enigmi con la pistola portale.',
 ];
 
-const posts: Post[] = descrizioni.map((_, i) => ({
+let posts: Post[] = descrizioni.map((_, i) => ({
   post_id: i + 1,
   utente_id: 1,
   videogioco_id: i + 1,
@@ -39,6 +40,14 @@ const posts: Post[] = descrizioni.map((_, i) => ({
   data_pubblicazione: '2026-12-01T10:00:00Z',
 }));
 
+const postHome: Post[] = Array.from({ length: 12 }, (_, i) => ({
+  post_id: 201 + i,
+  utente_id: 2,
+  videogioco_id: 1,
+  cattura_id: 201 + i,
+  descrizione: `Scatto della community ${i + 1}`,
+  data_pubblicazione: '2026-12-03T10:00:00Z',
+}));
 // Stessi titolo, gioco e immagine della card, così il dettaglio corrisponde
 const details: PostDetail[] = posts.map((p, i) => {
   const demo = giocoDemo(p.post_id);
@@ -79,6 +88,33 @@ export const mockApi: Api = {
   logout: async () => {
     loggedIn = false;
   },
-  getPosts: () => respond(posts, []),
+  getPosts: () => respond(postHome, []),
+  getProfile: (id) => {
+    const profilo = trovaProfilo(id, loggedIn ? fakeUser : null, posts);
+    return respond(profilo, profilo && { ...profilo, posts: [] });
+  },
+  deletePost: async (id) => {
+    await respond(null, null);
+    posts = posts.filter((p) => p.post_id !== id);
+  },
+  getGames: () =>
+    respond(
+      [
+        'Control',
+        'Cyberpunk 2077',
+        'Elden Ring',
+        'God of War',
+        'Hades',
+        'Hollow Knight',
+        'Red Dead Redemption 2',
+        'The Witcher 3',
+      ].map((nome, i) => ({ igdb_id: i + 1, nome })),
+      []
+    ),
+  // Finto: conferma soltanto, lo scatto non entra nella griglia
+  publishPost: async () => {
+    await new Promise((r) => setTimeout(r, 800));
+    return respond({ post_id: 999 }, { post_id: 999 });
+  },
   getStats: (scope) => respond<Stats | null>(stats[scope], null),
 };
