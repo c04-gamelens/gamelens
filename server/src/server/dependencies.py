@@ -12,8 +12,8 @@ from .auth_provider import (
     IntegrazioneServiziEsterniService,
     IProviderAutenticazione,
 )
-from .cloudinary_adapter import CloudinaryAdapter
-from .cloudinary_service import ServizioImmagini
+from .cloudinary.cloudinary_adapter import CloudinaryAdapter
+from .cloudinary.cloudinary_service import ServizioImmagini
 from .config import settings
 from .database import get_db
 from .models import Account, Sessione, StatoAccount, TipoAccount, Utente

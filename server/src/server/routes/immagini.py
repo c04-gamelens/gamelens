@@ -10,17 +10,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 
-from server.cloudinary_adapter import (
-    MAX_UPLOAD_BYTES,
-    FileTroppoGrandeError,
-    FormatoNonSupportatoError,
+from server.cloudinary.cloudinary_adapter import (
     ImmagineCaricata,
-    ImmagineNonValidaError,
     ImmaginiError,
     ServizioImmaginiTimeoutError,
     UrlImmagine,
 )
-from server.cloudinary_service import ServizioImmagini
+from server.cloudinary.cloudinary_service import ServizioImmagini
+from server.cloudinary.cloudinary_structures import (
+    MAX_UPLOAD_BYTES,
+    FileTroppoGrandeError,
+    FormatoNonSupportatoError,
+    ImmagineNonValidaError,
+)
 from server.dependencies import get_servizio_immagini
 
 router = APIRouter(prefix="/immagini", tags=["immagini (solo prova)"])
