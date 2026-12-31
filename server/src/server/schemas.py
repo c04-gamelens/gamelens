@@ -263,7 +263,7 @@ class CatturaInput(OrmModel):
     )
     dimensione: int = Field(
         gt=0,
-        lt=20_000_000,  # ~20MB
+        le=1024 * 1024 * 20,  # 20MB
         description="dimensione in bytes della cattura del post caricato",
         example="20000",
     )

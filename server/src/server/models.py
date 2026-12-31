@@ -410,6 +410,9 @@ class Cattura(Base):
     dimensione: Mapped[int] = mapped_column(BigInteger, nullable=False)
     cloudinary_public_id: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     cloudinary_url: Mapped[str] = mapped_column(Text, nullable=False)
+    url_miniatura: Mapped[str] = mapped_column(Text, nullable=False)
+    altezza_immagine: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    larghezza_immagine: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
     post: Mapped[Post | None] = relationship(back_populates="cattura")
 

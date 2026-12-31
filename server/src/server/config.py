@@ -31,12 +31,14 @@ class Settings:
     `RuntimeError` e l'applicazione non parte.
 
     Attributes:
-        database_url: URL di connessione al database (`DATABASE_URL`).
-            Obbligatoria.
+        database_url: URL di connessione al database (`DATABASE_URL`). Obbligatoria.
         twitch_client_id: Client ID dell'app Twitch usata per autenticarsi
             alle API di IGDB (`IGDB_CLIENT_ID`). Obbligatoria.
         twitch_client_secret: Client secret della stessa app Twitch
             (`IGDB_CLIENT_SECRET`). Obbligatoria, va tenuta riservata.
+        cloudinary_cloud_name: nome del cloud di cloudinary. Obbligatoria
+        cloudinary_api_key: API Key di cloudinary Obbligatoria.
+        twitch_client_secret: API secret di cloudinary. Obbligatoria
         google_client_id: Client ID OAuth 2.0 di Google Cloud
             (`GOOGLE_CLIENT_ID`). Obbligatoria.
         google_client_secret: Client secret OAuth 2.0 di Google Cloud
@@ -60,6 +62,10 @@ class Settings:
     database_url: str = _require("DATABASE_URL")
     twitch_client_id: str = _require("IGDB_CLIENT_ID")
     twitch_client_secret: str = _require("IGDB_CLIENT_SECRET")
+
+    cloudinary_cloud_name: str = _require("CLOUDINARY_CLOUD_NAME")
+    cloudinary_api_key: str = _require("CLOUDINARY_API_KEY")
+    cloudinary_api_secret: str = _require("CLOUDINARY_API_SECRET")
 
     # credenziali OAuth 2.0 per login e registrazione con Google
     google_client_id: str = _require("GOOGLE_CLIENT_ID")
